@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { Check, X } from "lucide-react";
-import { TRACKS, type Track } from "@/data/types";
+import { TRACK_BLURB, type Track } from "@/data/types";
 import { cn } from "@/lib/utils";
-import { TrackIcon } from "./track-icon";
+import { TrackTiles } from "./track-tiles";
 import { Button, LinkButton } from "./ui";
 
 type Sample = {
@@ -64,38 +64,38 @@ const SAMPLES: Record<Track, Sample> = {
   },
 };
 
-export function TrackSampler() {
+/** What this is, who it is for, and a question to try, before anything else. */
+export function LandingHero({ questions }: { questions: string }) {
   const [track, setTrack] = useState<Track>("Data Analyst");
   return (
-    <section className="mt-10 grid items-center gap-8 border-t py-10 lg:grid-cols-2">
-      <div>
-        <h2 className="text-2xl font-semibold">Interview tracks</h2>
-        <p className="mt-2 text-muted-foreground">
-          Try a sample question, then build a daily plan for your role.
-        </p>
-        <div className="mt-5 flex flex-wrap gap-2">
-          {TRACKS.map((t) => (
-            <button
-              type="button"
-              key={t}
-              aria-pressed={track === t}
-              onClick={() => setTrack(t)}
-              className={cn(
-                "flex items-center gap-2 rounded-lg border py-1.5 pl-1.5 pr-3 text-sm font-medium",
-                track === t ? "border-primary bg-primary/5" : "hover:bg-secondary",
-              )}
-            >
-              <TrackIcon track={t} className="size-7 [&>svg]:size-4" />
-              {t}
-            </button>
-          ))}
+    <>
+      <section className="hero">
+        <div className="relative z-10 max-w-[33rem]">
+          <h1 className="text-[34px] font-semibold leading-[1.06] tracking-[-.045em] sm:text-[52px]">
+            Know exactly what to practise today.
+          </h1>
+          <p className="mt-4 max-w-md text-base leading-7 text-white/85">
+            A daily set of interview questions, picked for your role, your time and your weak spots.
+            {questions && ` ${questions} questions, free.`}
+          </p>
         </div>
-        <LinkButton className="mt-6" href={"/signup?track=" + encodeURIComponent(track)}>
-          {track === "Custom" ? "Create a custom plan" : "Start " + track + " prep"}
-        </LinkButton>
-      </div>
-      <TryOne key={track} track={track} />
-    </section>
+      </section>
+
+      <section className="relative z-10 mx-auto -mt-16 grid gap-4 sm:-mt-20 sm:px-6 lg:grid-cols-[1.25fr_1fr] lg:px-8">
+        <div className="surface p-5 shadow-xl shadow-black/5 sm:p-6">
+          <h2 className="mb-4 text-lg font-semibold">What are you preparing for?</h2>
+          <TrackTiles value={track} onChange={setTrack} />
+          <p className="mt-4 text-sm leading-6 text-muted-foreground sm:min-h-6">{TRACK_BLURB[track]}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <LinkButton size="lg" href={"/signup?track=" + encodeURIComponent(track)}>
+              {track === "Custom" ? "Build my own track" : `Start ${track}`}
+            </LinkButton>
+            <span className="text-sm text-muted-foreground">Takes about a minute</span>
+          </div>
+        </div>
+        <TryOne key={track} track={track} />
+      </section>
+    </>
   );
 }
 
@@ -116,7 +116,7 @@ function TryOne({ track }: { track: Track }) {
   }
 
   return (
-    <div className="surface animate-fade-in p-5 sm:p-6">
+    <div className="surface p-5 shadow-xl shadow-black/5 sm:p-6">
       <div className="flex items-baseline justify-between gap-3 text-sm">
         <span className="font-semibold">Try one now</span>
         <span className="text-muted-foreground">

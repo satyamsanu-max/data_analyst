@@ -16,14 +16,11 @@ export function PublicHeader({ demo = false }: { demo?: boolean }) {
     return () => window.removeEventListener("hashchange", change);
   }, []);
   const items = [
-    ["Practice", "/#practice"],
+    ["SQL warm-ups", "/#practice"],
     ["Study plans", "/#plans"],
     ["Bookmarks", "/#saved"],
     ...(!demo
-      ? [
-          ["Interview tracks", "/#tracks"],
-          ["Support", "/support"],
-        ]
+      ? [["Support", "/support"]]
       : []),
   ];
   const links = items.map(([label, url]) => (
@@ -35,9 +32,9 @@ export function PublicHeader({ demo = false }: { demo?: boolean }) {
         (
           hash.startsWith("#plan-")
             ? url.endsWith("plans")
-            : hash === "#plans" || hash === "#saved" || hash === "#support" || hash === "#tracks"
+            : hash === "#plans" || hash === "#saved" || hash === "#support"
               ? url.endsWith(hash.slice(1))
-              : label === "Practice"
+              : label === "SQL warm-ups" && (hash === "#practice" || hash.startsWith("#sql-"))
         )
           ? "page"
           : undefined

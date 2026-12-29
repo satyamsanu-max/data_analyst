@@ -252,13 +252,17 @@ function Progress({ profile, today }: { profile: Profile; today: number }) {
   );
 }
 export function Warmup({
-  tracks,
-  count = 0,
+  intro,
+  outro,
+  questions = "",
   signedIn = false,
   demo = false,
 }: {
-  tracks?: React.ReactNode;
-  count?: number;
+  /** Shown around a short list on the front page, and only there. */
+  intro?: React.ReactNode;
+  outro?: React.ReactNode;
+  /** How many questions an account opens up, already rounded: "1,200+". */
+  questions?: string;
   signedIn?: boolean;
   demo?: boolean;
 }) {
@@ -434,22 +438,74 @@ export function Warmup({
     <div className="mt-6 border-t pt-5">
       <h3 className="font-semibold">Preparing for interviews?</h3>
       <p className="my-2 text-sm leading-6 text-muted-foreground">
-        Get a personalized daily plan with {count.toLocaleString("en-US")} questions across SQL, Python,
-        statistics and more.
+        Get a daily plan for your role, from {questions || "hundreds of"} questions across SQL, Python, statistics,
+        product and more.
       </p>
       <a className="mt-2 inline-block text-sm font-medium text-primary hover:underline" href="/signup">
         Create a free account
       </a>
     </div>
   );
-  if (hash === "#tracks" && tracks)
+  const row = (p: Problem) => {
+    const label = stateOf(profile, p.id);
+    const Icon = label === "Solved" ? CircleCheck : label === "In progress" ? CircleDashed : Circle;
     return (
-      <section className="mx-auto max-w-5xl">
-        <a className="text-sm text-muted-foreground hover:text-primary" href="#practice">
-          All problems
+      <div className="problem-grid problem-item" key={p.id}>
+        <span
+          title={label}
+          className={cn(
+            "justify-self-center",
+            label === "Solved"
+              ? "text-easy"
+              : label === "In progress"
+                ? "text-medium"
+                : "text-muted-foreground/45",
+          )}
+        >
+          <Icon size={16} />
+          <span className="sr-only">{label}</span>
+        </span>
+        <a className="problem-link" href={"#sql-" + p.id}>
+          {p.title}
         </a>
-        {tracks}
-      </section>
+        <span className="hide-small flex">
+          <Company name={p.company} />
+        </span>
+        <Level name={p.level} />
+        {bookmark(p)}
+      </div>
+    );
+  };
+  if (intro && !study && !saved && !plan && hash !== "#practice")
+    return (
+      <>
+        {alert}
+        {intro}
+        <section className="pt-14 sm:pt-20">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-[28px] font-semibold tracking-[-.035em]">Warm up without an account</h2>
+              <p className="mt-1 text-muted-foreground">
+                {problems.length} SQL problems that run and get checked in your browser.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <a className="cta" href={"#sql-" + daily.id}>
+                <Play size={14} fill="currentColor" />
+                Today&rsquo;s challenge
+              </a>
+              <a className="cta subtle" href="#practice">
+                See all {problems.length}
+              </a>
+            </div>
+          </div>
+          <div className="border-t">{problems.slice(0, 5).map(row)}</div>
+          <p className="mt-4 text-[13px] text-muted-foreground">
+            Original practice problems inspired by these companies.
+          </p>
+        </section>
+        {outro}
+      </>
     );
   if (study)
     return (
@@ -459,7 +515,6 @@ export function Warmup({
         </a>
         <h1 className="mb-6 mt-2 text-3xl font-semibold">Choose a study plan</h1>
         {studyPlans}
-        {tracks}
         {prompt}
       </div>
     );
@@ -575,36 +630,7 @@ export function Warmup({
               <span>Difficulty</span>
               <span className="sr-only">Bookmark</span>
             </div>
-            {list.map((p) => {
-              const label = stateOf(profile, p.id);
-              const Icon = label === "Solved" ? CircleCheck : label === "In progress" ? CircleDashed : Circle;
-              return (
-                <div className="problem-grid problem-item" key={p.id}>
-                  <span
-                    title={label}
-                    className={cn(
-                      "justify-self-center",
-                      label === "Solved"
-                        ? "text-easy"
-                        : label === "In progress"
-                          ? "text-medium"
-                          : "text-muted-foreground/45",
-                    )}
-                  >
-                    <Icon size={16} />
-                    <span className="sr-only">{label}</span>
-                  </span>
-                  <a className="problem-link" href={"#sql-" + p.id}>
-                    {p.title}
-                  </a>
-                  <span className="hide-small flex">
-                    <Company name={p.company} />
-                  </span>
-                  <Level name={p.level} />
-                  {bookmark(p)}
-                </div>
-              );
-            })}
+            {list.map(row)}
             {!list.length && (
               <div className="rounded-b-lg border-x border-b px-4 py-16 text-center text-sm text-muted-foreground">
                 {saved && !pool.length
@@ -631,7 +657,6 @@ export function Warmup({
           {contextNote}
         </aside>
       </div>
-      {tracks}
     </>
   );
 }

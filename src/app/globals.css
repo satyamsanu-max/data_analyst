@@ -87,6 +87,17 @@
   textarea::placeholder {
     color: hsl(var(--muted-foreground) / 0.85);
   }
+  /* A colour per track, used by TrackIcon only. */
+  [data-track] { --track: 221 83% 51%; }
+  [data-track="Data Science"] { --track: 161 84% 25%; }
+  [data-track="Product Management"] { --track: 36 94% 32%; }
+  [data-track="Business Analyst"] { --track: 262 68% 54%; }
+  [data-track="Custom"] { --track: 312 72% 42%; }
+  .dark [data-track] { --track: 217 91% 68%; }
+  .dark [data-track="Data Science"] { --track: 160 74% 45%; }
+  .dark [data-track="Product Management"] { --track: 42 95% 60%; }
+  .dark [data-track="Business Analyst"] { --track: 265 85% 75%; }
+  .dark [data-track="Custom"] { --track: 312 80% 70%; }
   * {
     @apply border-border;
   }
@@ -219,6 +230,14 @@ pre {
   }
 }
 
+@media (min-width: 640px) {
+  .hero {
+    padding: 72px 56px 152px;
+  }
+  .hero::before {
+    background: linear-gradient(90deg, rgb(27 22 26 / 0.92) 0%, rgb(27 22 26 / 0.72) 45%, rgb(27 22 26 / 0.05) 80%);
+  }
+}
 @media (max-width: 1023px) {
   .wrap {
     width: calc(100% - 2.5rem);
@@ -263,7 +282,7 @@ pre {
     pointer-events: none;
   }
   .challenge::before {
-    background: url("/camp.png") right 49% / cover no-repeat;
+    background: url("/camp.webp") right 49% / cover no-repeat;
     left: 22%;
     image-rendering: pixelated;
   }
@@ -278,6 +297,22 @@ pre {
     );
     border-radius: inherit;
     box-shadow: inset 0 0 0 1px #ffffff12;
+  }
+  /* The front page: the same sunset, behind what LYFF is. */
+  .hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: 40px 28px 112px;
+    border-radius: 20px;
+    color: #fff;
+    background: #1b161a url("/camp.webp") 78% 60% / cover no-repeat;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(rgb(27 22 26 / 0.62), rgb(27 22 26 / 0.78));
   }
   .cta {
     @apply inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-[17px] text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50;
@@ -490,6 +525,6 @@ pre {
   inset: 0;
   background:
     linear-gradient(#20171d 25%, #20171dc7 39%, transparent 69%),
-    url("/camp.png") 74% bottom / auto 76% no-repeat;
+    url("/camp.webp") 74% bottom / auto 76% no-repeat;
   image-rendering: pixelated;
 }

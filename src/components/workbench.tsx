@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Check, Eye, Lightbulb } from "lucide-react";
 import type { ActionResult } from "@/app/actions";
 import type { InsertColumn } from "./sql-editor";
@@ -97,6 +97,28 @@ export function Workbench({
   const [pending, start] = useTransition();
 
   const selfGraded = q.verification === "self";
+  const draftKey = selfGraded && q.ownerId ? "lyff.notes." + q.ownerId + "." + q.id : null;
+
+  // A written answer survives a reload or a wander to another question, the way
+  // a SQL draft already does. Read after mount so server and client agree.
+  useEffect(() => {
+    try {
+      const draft = draftKey && sessionStorage.getItem(draftKey);
+      if (draft) setNotes(draft);
+    } catch {
+      /* Storage may be disabled. */
+    }
+  }, [draftKey]);
+
+  function write(text: string) {
+    setNotes(text);
+    try {
+      if (draftKey) sessionStorage.setItem(draftKey, text);
+    } catch {
+      /* Keep editing in memory. */
+    }
+  }
+
   const isSql = q.verification === "sql";
   const hasAnswer = Boolean(q.solution || q.explanation);
 
@@ -148,8 +170,8 @@ export function Workbench({
       {selfGraded ? (
         <textarea
           value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          rows={5}
+          onChange={(e) => write(e.target.value)}
+          rows={6}
           aria-label="Your answer"
           placeholder="Write your answer here, then compare it with the model answer."
           className="w-full resize-y rounded-md border border-border bg-background p-3 text-sm leading-relaxed focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -172,85 +194,114 @@ export function Workbench({
     </div>
   );
 
+  // Side by side on a computer, because comparing is the point. The wrappers are
+  // always there, so opening the answer never remounts what you were typing in.
+  const compare = selfGraded && answer;
+
   return (
     <div className="space-y-5">
-      <div className={cn(isSql && "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]")}>
-        {brief}
-        <div className={cn("min-w-0", !isSql && "mt-4")}>{work}</div>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        {q.hint && (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            aria-expanded={hint}
-            onClick={() => {
-              onEngage?.();
-              seen.current.hint = true;
-              setHint((v) => !v);
-            }}
-          >
-            <Lightbulb className="size-4" />
-            {hint ? "Hide hint" : "Hint"}
-          </Button>
+      <div
+        className={cn(
+          "space-y-5",
+          compare && "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:items-start lg:gap-6 lg:space-y-0",
         )}
-        {hasAnswer && (
-          <Button
-            type="button"
-            size="sm"
-            variant={selfGraded && !answer && !recorded ? "default" : "outline"}
-            aria-expanded={answer}
-            onClick={() => {
-              onEngage?.();
-              seen.current.answer = true;
-              setAnswer((v) => !v);
-            }}
-          >
-            <Eye className="size-4" />
-            {answer ? "Hide answer" : "Show answer"}
-          </Button>
-        )}
-      </div>
+      >
+        <div className={cn("space-y-5", compare && "lg:sticky lg:top-24")}>
+          <div className={cn(isSql && "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]")}>
+            {brief}
+            <div className={cn("min-w-0", !isSql && "mt-4")}>{work}</div>
+          </div>
 
-      {hint && q.hint && (
-        <p className="animate-fade-in rounded-md border border-medium/30 bg-medium/10 p-3 text-sm leading-relaxed">
-          {q.hint}
-        </p>
-      )}
+          <div className="flex flex-wrap gap-2">
+            {q.hint && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                aria-expanded={hint}
+                onClick={() => {
+                  onEngage?.();
+                  seen.current.hint = true;
+                  setHint((v) => !v);
+                }}
+              >
+                <Lightbulb className="size-4" />
+                {hint ? "Hide hint" : "Hint"}
+              </Button>
+            )}
+            {hasAnswer && (
+              <Button
+                type="button"
+                size="sm"
+                // Loud only once there is something to compare, so the first thing the
+                // screen asks for is your own attempt.
+                variant={selfGraded && notes.trim() && !answer && !recorded ? "default" : "outline"}
+                aria-expanded={answer}
+                onClick={() => {
+                  onEngage?.();
+                  seen.current.answer = true;
+                  setAnswer((v) => !v);
+                }}
+              >
+                <Eye className="size-4" />
+                {answer ? "Hide answer" : selfGraded && notes.trim() ? "Compare with the answer" : "Show answer"}
+              </Button>
+            )}
+          </div>
 
-      {answer && (
-        <div className="animate-fade-in space-y-3 rounded-lg border border-border bg-secondary/30 p-4">
-          {q.solution &&
-            (isSql || q.category === "DSA" || q.category === "Python" ? (
-              <pre className="overflow-x-auto rounded-md border border-border bg-background p-3 text-xs leading-relaxed">
-                {q.solution}
-              </pre>
-            ) : (
-              <p className="whitespace-pre-wrap text-sm leading-7">{q.solution}</p>
-            ))}
-          {q.framework && (
-            <p className="text-sm">
-              <span className="font-medium">Framework: </span>
-              {q.framework}
+          {hint && q.hint && (
+            <p className="animate-fade-in rounded-md border border-medium/30 bg-medium/10 p-3 text-sm leading-relaxed">
+              {q.hint}
             </p>
           )}
-          {q.explanation &&
-            // Library-backed answers use headings, lists and tables. The rest are
-            // plain text whose line breaks matter, which Prose would join up.
-            (q.explanation.includes("**") ? (
-              <Prose className="leading-7 text-muted-foreground">
-                {q.explanation.replace(/^(Common mistakes|Likely follow-ups)$/gm, "**$1**")}
-              </Prose>
-            ) : (
-              <p className="whitespace-pre-wrap text-sm leading-7 text-muted-foreground">{q.explanation}</p>
-            ))}
-          {isSql && <MysqlNotes solution={q.solution} />}
         </div>
-      )}
 
-      <div className="border-t border-border pt-4">
+        {answer && (
+          <div
+            className={cn(
+              "animate-fade-in space-y-3 rounded-lg border border-border bg-secondary/30 p-4",
+              // A comfortable line to read; tables and code may use the full width.
+              !isSql && "[&_li]:max-w-[44rem] [&_p]:max-w-[46rem]",
+            )}
+          >
+            {q.solution &&
+              (isSql || q.category === "DSA" || q.category === "Python" ? (
+                <pre className="overflow-x-auto rounded-md border border-border bg-background p-3 text-xs leading-relaxed">
+                  {q.solution}
+                </pre>
+              ) : (
+                <p className="whitespace-pre-wrap text-sm leading-7">{q.solution}</p>
+              ))}
+            {q.framework && (
+              <p className="text-sm">
+                <span className="font-medium">Framework: </span>
+                {q.framework}
+              </p>
+            )}
+            {q.explanation &&
+              // Library-backed answers use headings, lists and tables. The rest are
+              // plain text whose line breaks matter, which Prose would join up.
+              (/\*\*|```/.test(q.explanation) ? (
+                <Prose className="leading-7 text-muted-foreground">
+                  {q.explanation.replace(/^(Common mistakes|Likely follow-ups)$/gm, "**$1**")}
+                </Prose>
+              ) : (
+                <p className="whitespace-pre-wrap text-sm leading-7 text-muted-foreground">{q.explanation}</p>
+              ))}
+            {isSql && <MysqlNotes solution={q.solution} />}
+          </div>
+        )}
+      </div>
+
+      {/* Held at the bottom of the screen while a long answer is open: this is the
+          next thing to do, and it used to sit a screen or two further down. */}
+      <div
+        className={cn(
+          "border-t border-border pt-4",
+          (recorded || (selfGraded && answer)) &&
+            "sticky bottom-[calc(3.7rem+env(safe-area-inset-bottom))] z-20 -mx-4 bg-card px-4 pb-3 sm:-mx-5 sm:px-5 lg:bottom-0",
+        )}
+      >
         {recorded ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="flex items-center gap-2 text-sm">
@@ -265,7 +316,7 @@ export function Workbench({
           </div>
         ) : selfGraded && !answer ? (
           <p className="text-sm text-muted-foreground">
-            Open the answer to compare your approach and record your attempt.
+            Have a go first, then open the answer and say how it went.
           </p>
         ) : selfGraded ? (
           <div>
@@ -278,12 +329,12 @@ export function Workbench({
                   disabled={pending}
                   onClick={() => save(r.outcome, false, notes.trim() || undefined)}
                   className={cn(
-                    "rounded-md border border-border px-3 py-2.5 text-sm transition-colors disabled:opacity-50",
+                    "rounded-md border border-border px-2 py-2 text-[13px] sm:px-3 sm:text-sm transition-colors disabled:opacity-50",
                     r.tone,
                   )}
                 >
                   <span className="block font-medium">{r.label}</span>
-                  <span className="mt-0.5 block text-xs text-muted-foreground">{r.next}</span>
+                  <span className="mt-0.5 hidden text-xs text-muted-foreground sm:block">{r.next}</span>
                 </button>
               ))}
             </div>

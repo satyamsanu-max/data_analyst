@@ -3,12 +3,15 @@ import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { Brand, ThemeButton } from "./brand";
 
+/** Pages of their own, given a marker so the menu can treat them like the #links. */
+const PAGES: Record<string, string> = { support: "#support", dsa: "#dsa" };
+
 export function PublicHeader({ demo = false }: { demo?: boolean }) {
   const [hash, setHash] = useState("");
   const [show, setShow] = useState(false);
   useEffect(() => {
     const change = () => {
-      setHash(location.pathname === "/support" ? "#support" : location.hash);
+      setHash(PAGES[location.pathname.split("/")[1]] ?? location.hash);
       setShow(false);
     };
     change();
@@ -17,6 +20,7 @@ export function PublicHeader({ demo = false }: { demo?: boolean }) {
   }, []);
   const items = [
     ["SQL warm-ups", "/#practice"],
+    ["DSA warm-ups", "/dsa"],
     ["Study plans", "/#plans"],
     ["Bookmarks", "/#saved"],
     ...(!demo
@@ -32,7 +36,7 @@ export function PublicHeader({ demo = false }: { demo?: boolean }) {
         (
           hash.startsWith("#plan-")
             ? url.endsWith("plans")
-            : hash === "#plans" || hash === "#saved" || hash === "#support"
+            : hash === "#plans" || hash === "#saved" || hash === "#support" || hash === "#dsa"
               ? url.endsWith(hash.slice(1))
               : label === "SQL warm-ups" && (hash === "#practice" || hash.startsWith("#sql-"))
         )

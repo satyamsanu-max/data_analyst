@@ -10,8 +10,8 @@ import {
   CircleCheck,
   CircleDashed,
   Clock3,
+  Code2,
   Database,
-  Flame,
   Layers,
   Play,
   Search,
@@ -23,6 +23,9 @@ import { SiAirbnb, SiNetflix, SiSpotify } from "react-icons/si";
 import { FaAmazon } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
 import { cn } from "@/lib/utils";
+import { StreakChip } from "../code/streak";
+import { Level } from "../level";
+import { WarmupTabs } from "../warmup-tabs";
 import { plans, problems, levels, byId } from "./problems";
 const WarmupEditor = React.lazy(() => import("./workspace").then((m) => ({ default: m.WarmupEditor })));
 
@@ -50,32 +53,6 @@ export function Company({ name }: { name: string }) {
   return (
     <span className="company" title={"Practice scenario inspired by " + name}>
       {icons[name]}
-      {name}
-    </span>
-  );
-}
-export function Level({ name }: { name: string }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-2 text-[13px] font-medium",
-        name === "Easy" ? "text-easy" : name === "Medium" ? "text-medium" : "text-hard",
-      )}
-    >
-      <svg width="14" height="13" viewBox="0 0 14 13" aria-hidden>
-        {[4, 8, 12].map((h, i) => (
-          <rect
-            key={i}
-            x={5 * i}
-            y={13 - h}
-            height={h}
-            width="3.2"
-            rx=".8"
-            fill="currentColor"
-            opacity={levels.indexOf(name) >= i ? 1 : 0.25}
-          />
-        ))}
-      </svg>
       {name}
     </span>
   );
@@ -150,21 +127,12 @@ function Challenge({ problem, done, started }: { problem: Problem; done: boolean
 function Progress({ profile, today }: { profile: Profile; today: number }) {
   const n = profile.solved.length,
     total = problems.length;
-  let streak = 0;
-  let d = profile.days.includes(today) ? today : today - 1;
-  while (profile.days.includes(d--)) streak++;
   const start = today - ((new Date(today * 86400000).getUTCDay() + 6) % 7);
   return (
     <div className="surface px-5 pb-5 pt-[18px]">
       <div className="flex items-center justify-between">
         <h2 className="font-semibold tracking-tight">Your progress</h2>
-        <span
-          className="flex items-center gap-1 text-[13px] text-muted-foreground"
-          title="Consecutive days solved"
-        >
-          <Flame size={16} className="fill-primary text-primary" />
-          {streak} {streak === 1 ? "day" : "days"}
-        </span>
+        <StreakChip className="text-[13px]" />
       </div>
       <div className="my-5 flex items-center gap-6">
         <div className="relative grid size-[104px] shrink-0 place-items-center">
@@ -499,6 +467,21 @@ export function Warmup({
               </a>
             </div>
           </div>
+          <a
+            href="/dsa"
+            className="surface group mb-6 flex flex-wrap items-center gap-4 p-5 transition-colors hover:border-primary/50"
+          >
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+              <Code2 size={22} />
+            </span>
+            <span className="min-w-0 flex-1 basis-60">
+              <span className="block font-semibold group-hover:text-primary">Three DSA questions a day</span>
+              <span className="mt-0.5 block text-sm text-muted-foreground">
+                Write C++, Python or Java right here. It runs, gets checked, and builds your streak.
+              </span>
+            </span>
+            <span className="cta subtle">Try today&rsquo;s set</span>
+          </a>
           <div className="border-t">{problems.slice(0, 5).map(row)}</div>
           <p className="mt-4 text-[13px] text-muted-foreground">
             Original practice problems inspired by these companies.
@@ -521,6 +504,7 @@ export function Warmup({
   return (
     <>
       {alert}
+      {!plan && !saved && !demo && <WarmupTabs active="sql" signedIn={signedIn} />}
       {!plan && !saved && (
         <Challenge
           problem={daily}

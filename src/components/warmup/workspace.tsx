@@ -2,7 +2,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Lightbulb, CircleCheck, ChevronLeft, BookOpen, Table2, Terminal } from "lucide-react";
 import { tables } from "./data";
-import { type Problem, Company, Level } from "./practice";
+import { type Problem, Company } from "./practice";
+import { countSubmission } from "../code/store";
+import { StreakChip } from "../code/streak";
+import { Level } from "../level";
 import { SqlEditor, type InsertColumn } from "../sql-editor";
 
 type Grid = { columns: string[]; values: unknown[][] };
@@ -99,6 +102,9 @@ export function WarmupEditor({
         stop.current();
         wait(false);
         respond(data);
+        // Only an answer that was marked can move the streak. A query that never
+        // ran, or a plain Run, leaves it alone.
+        if (mode === "submit" && (data.passed || data.issue)) countSubmission("sql-" + p.id, !!data.passed);
         if (data.passed) onSolve();
       }
       worker.onmessage = (e) => finish(e.data);
@@ -242,10 +248,11 @@ export function WarmupEditor({
             <div className="flex items-center gap-2 text-sm font-semibold">
               <Terminal size={16} />
               Results
+              <StreakChip className="ml-auto text-[13px]" />
             </div>
             {!answer && !pending && (
               <p className="text-sm leading-6 text-muted-foreground">
-                Run your query to inspect the rows. Submit to check your answer on two datasets.
+                Run your query to inspect the rows. Submit to check your answer on two datasets: a right one adds to your streak, a wrong one sets it back to 0.
               </p>
             )}
             {answer?.error && <p className="break-words font-mono text-sm text-hard">{answer.error}</p>}

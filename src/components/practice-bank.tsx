@@ -72,9 +72,12 @@ export async function PracticeBank({ category, filters }: { category?: string; f
     <div className="space-y-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[28px] font-semibold tracking-[-.035em]">Practice</h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <LinkButton href="/warmup" size="sm" variant="outline">
             SQL warm-ups
+          </LinkButton>
+          <LinkButton href="/dsa" size="sm" variant="outline">
+            DSA warm-ups
           </LinkButton>
           <LinkButton href="/companies" size="sm" variant="outline">
             <Building2 size={16} />

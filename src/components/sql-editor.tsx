@@ -33,7 +33,7 @@ type Props = {
   insertRef?: MutableRefObject<InsertColumn | null>;
   schema?: Record<string, string[]>;
 };
-const colors = HighlightStyle.define([
+export const editorColors = HighlightStyle.define([
   { tag: [tags.keyword, tags.operatorKeyword], color: "hsl(var(--primary))", fontWeight: "550" },
   { tag: tags.comment, color: "hsl(var(--muted-foreground))", fontStyle: "italic" },
   { tag: [tags.number, tags.bool], color: "hsl(var(--medium))" },
@@ -76,7 +76,7 @@ export function SqlEditor(props: Props) {
         EditorView.lineWrapping,
         sql({ dialect: dialect === "SQLite" ? SQLite : PostgreSQL, schema, upperCaseKeywords: true }),
         autocompletion({ activateOnTyping: true }),
-        syntaxHighlighting(colors),
+        syntaxHighlighting(editorColors),
         EditorView.contentAttributes.of({
           "aria-label": "SQL query",
           spellcheck: "false",

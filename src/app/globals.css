@@ -390,6 +390,14 @@ pre {
     min-height: 230px;
     max-height: 55vh;
   }
+  /* Show != and -> as typed. A learner should see the characters they need. */
+  .code-mount,
+  pre {
+    font-variant-ligatures: none;
+  }
+  .code-tall .cm-scroller {
+    min-height: 340px;
+  }
   .code-mount .cm-gutters {
     background: transparent;
     border-right: none;

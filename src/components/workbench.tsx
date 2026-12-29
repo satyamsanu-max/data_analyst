@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, useTransition } from "react";
 import { Check, Eye, Lightbulb } from "lucide-react";
 import type { ActionResult } from "@/app/actions";
 import type { InsertColumn } from "./sql-editor";
@@ -9,8 +9,11 @@ import { Prose } from "./deep-dive/prose";
 import { ExpectedOutput, MysqlNotes } from "./expected-output";
 import { Button } from "./ui";
 import { OUTCOME_LABELS, type Outcome } from "@/lib/mastery";
+import { slugForQuestion } from "@/lib/judge/bank-ids";
 import { outcomeForCorrect } from "@/lib/session";
 import { cn } from "@/lib/utils";
+
+const BankPad = lazy(() => import("./code/bank-pad"));
 
 export type WorkbenchQuestion = {
   id: string;
@@ -96,7 +99,9 @@ export function Workbench({
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  const selfGraded = q.verification === "self";
+  // Coding questions with tests run and get marked right here.
+  const codeSlug = q.category === "DSA" ? slugForQuestion(q.id) : undefined;
+  const selfGraded = q.verification === "self" && !codeSlug;
   const draftKey = selfGraded && q.ownerId ? "lyff.notes." + q.ownerId + "." + q.id : null;
 
   // A written answer survives a reload or a wander to another question, the way
@@ -203,51 +208,76 @@ export function Workbench({
       <div
         className={cn(
           "space-y-5",
-          compare && "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:items-start lg:gap-6 lg:space-y-0",
+          compare &&
+            "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:items-start lg:gap-6 lg:space-y-0",
         )}
       >
         <div className={cn("space-y-5", compare && "lg:sticky lg:top-24")}>
-          <div className={cn(isSql && "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]")}>
-            {brief}
-            <div className={cn("min-w-0", !isSql && "mt-4")}>{work}</div>
-          </div>
+          {codeSlug ? (
+            <div onFocusCapture={onEngage}>
+              <Suspense fallback={<p className="py-10 text-sm text-muted-foreground">Loading the editor…</p>}>
+                <BankPad
+                  slug={codeSlug}
+                  sourceUrl={q.sourceUrl}
+                  onSeen={(what) => (seen.current[what] = true)}
+                  onSolved={(code) => {
+                    if (!recorded) save(outcomeForCorrect(seen.current), true, code);
+                  }}
+                />
+              </Suspense>
+            </div>
+          ) : (
+            <div
+              className={cn(isSql && "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]")}
+            >
+              {brief}
+              <div className={cn("min-w-0", !isSql && "mt-4")}>{work}</div>
+            </div>
+          )}
 
-          <div className="flex flex-wrap gap-2">
-            {q.hint && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                aria-expanded={hint}
-                onClick={() => {
-                  onEngage?.();
-                  seen.current.hint = true;
-                  setHint((v) => !v);
-                }}
-              >
-                <Lightbulb className="size-4" />
-                {hint ? "Hide hint" : "Hint"}
-              </Button>
-            )}
-            {hasAnswer && (
-              <Button
-                type="button"
-                size="sm"
-                // Loud only once there is something to compare, so the first thing the
-                // screen asks for is your own attempt.
-                variant={selfGraded && notes.trim() && !answer && !recorded ? "default" : "outline"}
-                aria-expanded={answer}
-                onClick={() => {
-                  onEngage?.();
-                  seen.current.answer = true;
-                  setAnswer((v) => !v);
-                }}
-              >
-                <Eye className="size-4" />
-                {answer ? "Hide answer" : selfGraded && notes.trim() ? "Compare with the answer" : "Show answer"}
-              </Button>
-            )}
-          </div>
+          {/* A coding question carries its own hint and solution tabs. */}
+          {!codeSlug && (
+            <div className="flex flex-wrap gap-2">
+              {q.hint && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  aria-expanded={hint}
+                  onClick={() => {
+                    onEngage?.();
+                    seen.current.hint = true;
+                    setHint((v) => !v);
+                  }}
+                >
+                  <Lightbulb className="size-4" />
+                  {hint ? "Hide hint" : "Hint"}
+                </Button>
+              )}
+              {hasAnswer && (
+                <Button
+                  type="button"
+                  size="sm"
+                  // Loud only once there is something to compare, so the first thing the
+                  // screen asks for is your own attempt.
+                  variant={selfGraded && notes.trim() && !answer && !recorded ? "default" : "outline"}
+                  aria-expanded={answer}
+                  onClick={() => {
+                    onEngage?.();
+                    seen.current.answer = true;
+                    setAnswer((v) => !v);
+                  }}
+                >
+                  <Eye className="size-4" />
+                  {answer
+                    ? "Hide answer"
+                    : selfGraded && notes.trim()
+                      ? "Compare with the answer"
+                      : "Show answer"}
+                </Button>
+              )}
+            </div>
+          )}
 
           {hint && q.hint && (
             <p className="animate-fade-in rounded-md border border-medium/30 bg-medium/10 p-3 text-sm leading-relaxed">

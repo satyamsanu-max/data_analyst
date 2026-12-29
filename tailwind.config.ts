@@ -6,6 +6,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
+        mono: ["JetBrains Mono Variable", "ui-monospace", "monospace"],
         sans: [
           "var(--font-inter)",
           "ui-sans-serif",

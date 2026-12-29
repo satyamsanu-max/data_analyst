@@ -43,7 +43,7 @@ export function RegenerateButton({ finished }: { finished: number }) {
       {error && <span className="text-xs text-destructive">{error}</span>}
       <Button size="sm" variant="outline" onClick={() => setConfirming(true)}>
         <RefreshCw className="size-4" />
-        New set of questions
+        Refresh set
       </Button>
     </div>
   );

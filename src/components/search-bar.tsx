@@ -38,7 +38,7 @@ function SearchBox({ initial, autoFocus }: { initial: string; autoFocus: boolean
         value={value}
         autoFocus={autoFocus}
         onChange={(e) => setValue(e.target.value)}
-        placeholder="Search questions and concepts…"
+        placeholder="Search LYFF…"
         aria-label="Search questions and concepts"
         className="h-10 w-full rounded-md border border-input bg-card pl-9 pr-3 text-base lg:h-9 lg:text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
       />

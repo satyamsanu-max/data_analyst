@@ -34,12 +34,12 @@ export function AuthForm({
         ) : track ? (
           <>
             Starting <span className="font-medium text-foreground">{track}</span>.{" "}
-            <Link href="/" className={link}>
+            <Link href="/#tracks" className={link}>
               Change
             </Link>
           </>
         ) : (
-          "Next you choose what to prepare for."
+          "Choose a track after creating your account."
         )
       }
       footer={

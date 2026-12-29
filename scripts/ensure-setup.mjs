@@ -39,8 +39,12 @@ function binScript(pkg) {
   return join(dirname(pkgJsonPath), rel);
 }
 
-const run = (pkg, args) =>
-  execFileSync(process.execPath, [binScript(pkg), ...args], { cwd: root, stdio: "inherit" });
+const run = (pkg, args) => {
+  // Load TypeScript in this Node process. The tsx CLI also opens an IPC
+  // listener, which prevents first-run setup in restricted development shells.
+  const command = pkg === "tsx" ? ["--import", "tsx", ...args] : [binScript(pkg), ...args];
+  execFileSync(process.execPath, command, { cwd: root, stdio: "inherit" });
+};
 
 /**
  * Hosted builds bring their own database and run migrations deliberately, so

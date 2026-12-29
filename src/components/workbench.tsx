@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { Check, Eye, Lightbulb } from "lucide-react";
 import type { ActionResult } from "@/app/actions";
-import { AnswerPanel } from "./answer-panel";
+import type { InsertColumn } from "./sql-editor";
+import { AnswerPanel, SchemaBrowser } from "./answer-panel";
 import { Prose } from "./deep-dive/prose";
 import { ExpectedOutput, MysqlNotes } from "./expected-output";
 import { Button } from "./ui";
@@ -13,6 +14,7 @@ import { cn } from "@/lib/utils";
 
 export type WorkbenchQuestion = {
   id: string;
+  ownerId?: string;
   category: string;
   verification: string; // "sql" | "numeric" | "self"
   prompt: string | null;
@@ -35,10 +37,30 @@ export type Recorder = (
 
 /** `next` says what the choice does, because it decides whether you see this again. */
 const SELF_RATINGS: { outcome: Outcome; label: string; next: string; tone: string }[] = [
-  { outcome: "independent", label: "Got it on my own", next: "Won't come back", tone: "hover:border-easy hover:bg-easy/10" },
-  { outcome: "minor_hint", label: "Needed a small hint", next: "Won't come back", tone: "hover:border-medium hover:bg-medium/10" },
-  { outcome: "major_hint", label: "Needed a lot of help", next: "Comes back soon", tone: "hover:border-medium hover:bg-medium/10" },
-  { outcome: "unsolved", label: "Couldn't do it", next: "Comes back soon", tone: "hover:border-hard hover:bg-hard/10" },
+  {
+    outcome: "independent",
+    label: "Got it on my own",
+    next: "Won't come back",
+    tone: "hover:border-easy hover:bg-easy/10",
+  },
+  {
+    outcome: "minor_hint",
+    label: "Needed a small hint",
+    next: "Won't come back",
+    tone: "hover:border-medium hover:bg-medium/10",
+  },
+  {
+    outcome: "major_hint",
+    label: "Needed a lot of help",
+    next: "Comes back soon",
+    tone: "hover:border-medium hover:bg-medium/10",
+  },
+  {
+    outcome: "unsolved",
+    label: "Couldn't do it",
+    next: "Comes back soon",
+    tone: "hover:border-hard hover:bg-hard/10",
+  },
 ];
 
 /**
@@ -65,6 +87,8 @@ export function Workbench({
   /** Rendered next to the confirmation, e.g. a "Next question" button. */
   after?: React.ReactNode;
 }) {
+  const insertRef = useRef<InsertColumn | null>(null);
+  const seen = useRef({ hint: false, answer: false });
   const [hint, setHint] = useState(false);
   const [answer, setAnswer] = useState(false);
   const [notes, setNotes] = useState("");
@@ -86,7 +110,7 @@ export function Workbench({
   }
 
   const brief = (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-5">
       {q.prompt && <p className="whitespace-pre-wrap text-[15px] leading-7">{q.prompt}</p>}
       {q.assumptions && (
         <p className="text-sm text-muted-foreground">
@@ -97,13 +121,25 @@ export function Workbench({
       {q.category === "DSA" && q.sourceUrl && (
         <p className="text-sm text-muted-foreground">
           This is a short restatement. The full statement and test cases are on{" "}
-          <a href={q.sourceUrl} target="_blank" rel="noreferrer noopener" className="text-primary hover:underline">
+          <a
+            href={q.sourceUrl}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="text-primary hover:underline"
+          >
             {q.sourceName ?? "the source site"} ↗
           </a>
           .
         </p>
       )}
       {isSql && <ExpectedOutput expectedShape={q.expectedShape} />}
+      {isSql && q.practiceSchema && (
+        <SchemaBrowser
+          schema={q.practiceSchema}
+          reference={q.solution ?? q.prompt ?? ""}
+          onInsert={(text) => insertRef.current?.(text)}
+        />
+      )}
     </div>
   );
 
@@ -123,11 +159,13 @@ export function Workbench({
           questionId={q.id}
           verification={q.verification}
           schema={q.practiceSchema}
+          insertRef={insertRef}
+          draftKey={q.ownerId ? "lyff.editor." + q.ownerId + "." + q.id : undefined}
           ask={q.ask}
           onGraded={(correct, submission) => {
             // Only a correct answer finishes the question. A wrong one is a
             // step on the way; you choose when to give up.
-            if (correct && !recorded) save(outcomeForCorrect({ hint, answer }), true, submission);
+            if (correct && !recorded) save(outcomeForCorrect(seen.current), true, submission);
           }}
         />
       )}
@@ -136,9 +174,9 @@ export function Workbench({
 
   return (
     <div className="space-y-5">
-      <div className={cn(isSql && "grid items-start gap-6 xl:grid-cols-2")}>
+      <div className={cn(isSql && "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]")}>
         {brief}
-        <div className={cn(!isSql && "mt-4")}>{work}</div>
+        <div className={cn("min-w-0", !isSql && "mt-4")}>{work}</div>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -150,6 +188,7 @@ export function Workbench({
             aria-expanded={hint}
             onClick={() => {
               onEngage?.();
+              seen.current.hint = true;
               setHint((v) => !v);
             }}
           >
@@ -165,6 +204,7 @@ export function Workbench({
             aria-expanded={answer}
             onClick={() => {
               onEngage?.();
+              seen.current.answer = true;
               setAnswer((v) => !v);
             }}
           >
@@ -204,9 +244,7 @@ export function Workbench({
                 {q.explanation.replace(/^(Common mistakes|Likely follow-ups)$/gm, "**$1**")}
               </Prose>
             ) : (
-              <p className="whitespace-pre-wrap text-sm leading-7 text-muted-foreground">
-                {q.explanation}
-              </p>
+              <p className="whitespace-pre-wrap text-sm leading-7 text-muted-foreground">{q.explanation}</p>
             ))}
           {isSql && <MysqlNotes solution={q.solution} />}
         </div>
@@ -220,11 +258,15 @@ export function Workbench({
                 <Check className="size-4" />
               </span>
               <span>
-                Saved: <span className="font-medium">{OUTCOME_LABELS[recorded]}</span>
+                Saved · <span className="font-medium">{OUTCOME_LABELS[recorded]}</span>
               </span>
             </p>
             {after}
           </div>
+        ) : selfGraded && !answer ? (
+          <p className="text-sm text-muted-foreground">
+            Open the answer to compare your approach and record your attempt.
+          </p>
         ) : selfGraded ? (
           <div>
             <p className="mb-2 text-sm font-medium">How did it go?</p>

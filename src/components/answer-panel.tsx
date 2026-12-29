@@ -10,6 +10,8 @@ import {
   type SampleTable,
   type SqlRunResult,
 } from "@/app/verify-actions";
+import { SqlEditor, type InsertColumn } from "./sql-editor";
+import { Table2, Terminal } from "lucide-react";
 import { Badge, Button } from "./ui";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +23,8 @@ export type AnswerPanelProps = {
   /** Called when the app grades the attempt objectively. */
   onGraded?: (correct: boolean, submission: string) => void;
   schema?: string;
+  insertRef?: React.MutableRefObject<InsertColumn | null>;
+  draftKey?: string;
   /**
    * The exact quantity wanted, e.g. "Probability of winning if you switch".
    * Without this a question like "Should you switch?" gives no clue that the
@@ -37,7 +41,7 @@ function ResultGrid({ grid, label }: { grid: Grid; label: string }) {
     <div>
       <div className="mb-1 flex items-center justify-between">
         <span className="stat-label">{label}</span>
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
           {grid.rowCount} row{grid.rowCount === 1 ? "" : "s"}
           {grid.truncated && " (showing first few)"}
         </span>
@@ -46,8 +50,8 @@ function ResultGrid({ grid, label }: { grid: Grid; label: string }) {
         <table className="w-full border-collapse text-xs">
           <thead className="sticky top-0 bg-secondary">
             <tr>
-              {grid.columns.map((c) => (
-                <th key={c} className="whitespace-nowrap px-2 py-1.5 text-left font-medium">
+              {grid.columns.map((c, i) => (
+                <th key={i} className="whitespace-nowrap px-2 py-1.5 text-left font-medium">
                   {c}
                 </th>
               ))}
@@ -97,43 +101,75 @@ function Verdict({ correct, children }: { correct: boolean; children: React.Reac
  * This replaces a dump of the CREATE TABLE script. While writing a query you
  * want to check a column's name and type it, not read constraints.
  */
-function SchemaBrowser({ schema, onInsert }: { schema: string; onInsert: (text: string) => void }) {
+export function SchemaBrowser({
+  schema,
+  onInsert,
+  reference,
+}: {
+  schema: string;
+  reference: string;
+  onInsert: (text: string) => void;
+}) {
   const tables = useMemo(() => parseSchema(schema), [schema]);
-  const [open, setOpen] = useState<string | null>(null);
-  const [samples, setSamples] = useState<SampleTable[] | null>(null);
+  const relevant = tables.filter((t) => new RegExp("\\b" + t.name + "\\b", "i").test(reference));
+  const [open, setOpen] = useState((relevant[0] ?? tables[0])?.name);
+  const [samples, setSamples] = useState<Record<string, SampleTable>>({});
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const current = tables.find((t) => t.name === open);
-  const sample = samples?.find((s) => s.table === open);
-
-  function loadSamples() {
+  const sample = samples[open];
+  async function loadSamples() {
     setLoading(true);
-    practiceSampleAction()
-      .then(setSamples)
-      .finally(() => setLoading(false));
+    setError("");
+    try {
+      const result = await practiceSampleAction(open);
+      if (result) setSamples((prev) => ({ ...prev, [open]: result }));
+      else setError("No sample available for this table.");
+    } catch {
+      setError("Unable to load rows. Try again.");
+    } finally {
+      setLoading(false);
+    }
   }
-
   return (
-    <div>
-      <div className="mb-1.5 text-sm font-medium">Tables</div>
-      <div className="flex flex-wrap gap-1.5">
-        {tables.map((t) => (
-          <button
-            type="button"
-            key={t.name}
-            aria-expanded={open === t.name}
-            onClick={() => setOpen((o) => (o === t.name ? null : t.name))}
-            className={cn(
-              "rounded-md border px-2 py-1 font-mono text-xs transition-colors",
-              open === t.name
-                ? "border-primary bg-primary/10 text-primary"
-                : "border-border text-muted-foreground hover:bg-accent hover:text-foreground",
-            )}
-          >
-            {t.name}
-          </button>
-        ))}
+    <section className="space-y-3 border-t pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="flex items-center gap-2 text-sm font-medium">
+          <Table2 size={16} className="text-primary" />
+          Schema
+        </span>
+        <select
+          aria-label="Browse database tables"
+          className="field max-w-full font-mono text-[13px]"
+          value={open}
+          onChange={(e) => {
+            setOpen(e.target.value);
+            setError("");
+          }}
+        >
+          {tables.map((t) => (
+            <option key={t.name}>{t.name}</option>
+          ))}
+        </select>
       </div>
-
+      {relevant.length > 1 && (
+        <div className="flex flex-wrap gap-1.5">
+          {relevant.map((t) => (
+            <button
+              type="button"
+              key={t.name}
+              onClick={() => {
+                setOpen(t.name);
+                setError("");
+              }}
+              aria-pressed={t.name === open}
+              className="rounded-md border px-2.5 py-1 font-mono text-xs aria-pressed:border-primary/30 aria-pressed:bg-primary/10 aria-pressed:text-primary"
+            >
+              {t.name}
+            </button>
+          ))}
+        </div>
+      )}
       {current && (
         <div className="mt-2 space-y-2 rounded-md border border-border bg-secondary/30 p-2.5">
           <div className="flex flex-wrap gap-1.5">
@@ -143,15 +179,21 @@ function SchemaBrowser({ schema, onInsert }: { schema: string; onInsert: (text: 
                 key={c.name}
                 onClick={() => onInsert(c.name)}
                 title={`Insert ${c.name}`}
-                className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[11px] hover:border-primary"
+                className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-xs hover:border-primary"
               >
                 {c.name} <span className="text-muted-foreground">{c.type}</span>
               </button>
             ))}
           </div>
+          {error && <p className="text-sm text-hard">{error}</p>}
           {sample ? (
             <ResultGrid
-              grid={{ columns: sample.columns, rows: sample.rows, rowCount: sample.rows.length, truncated: false }}
+              grid={{
+                columns: sample.columns,
+                rows: sample.rows,
+                rowCount: sample.rows.length,
+                truncated: false,
+              }}
               label="Sample rows"
             />
           ) : (
@@ -166,92 +208,89 @@ function SchemaBrowser({ schema, onInsert }: { schema: string; onInsert: (text: 
           )}
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
-function SqlWorkspace({ questionId, onGraded, schema }: AnswerPanelProps) {
+function SqlWorkspace({ questionId, onGraded, schema, insertRef, draftKey }: AnswerPanelProps) {
   const [sql, setSql] = useState("");
   const [run, setRun] = useState<SqlRunResult | null>(null);
   const [grade, setGrade] = useState<Awaited<ReturnType<typeof gradeSqlAction>> | null>(null);
   const [pending, start] = useTransition();
-  const editor = useRef<HTMLTextAreaElement>(null);
-
-  function insert(text: string) {
-    const el = editor.current;
-    const from = el?.selectionStart ?? sql.length;
-    const to = el?.selectionEnd ?? sql.length;
-    setSql(sql.slice(0, from) + text + sql.slice(to));
-    requestAnimationFrame(() => {
-      el?.focus();
-      el?.setSelectionRange(from + text.length, from + text.length);
+  const version = useRef(0);
+  function submit(check: boolean) {
+    const id = ++version.current;
+    setRun(null);
+    setGrade(null);
+    start(async () => {
+      try {
+        if (check) {
+          const g = await gradeSqlAction(questionId, sql);
+          if (version.current !== id) return;
+          setGrade(g);
+          if (g.graded) onGraded?.(g.correct, sql);
+        } else {
+          const result = await runSqlAction(sql);
+          if (version.current === id) setRun(result);
+        }
+      } catch {
+        if (version.current === id)
+          setRun({ ok: false, error: "Could not run your query. Check your connection and try again." });
+      }
     });
   }
-
-  const doRun = () =>
-    start(async () => {
-      setGrade(null);
-      setRun(await runSqlAction(sql));
-    });
-
-  const doSubmit = () =>
-    start(async () => {
-      setRun(null);
-      const g = await gradeSqlAction(questionId, sql);
-      setGrade(g);
-      if (g.graded) onGraded?.(g.correct, sql);
-    });
-
   return (
-    <div className="space-y-3">
-      {schema && <SchemaBrowser schema={schema} onInsert={insert} />}
-
-      <textarea
-        ref={editor}
-        value={sql}
-        onChange={(e) => setSql(e.target.value)}
-        spellCheck={false}
-        rows={11}
-        aria-label="SQL query"
-        placeholder="SELECT ..."
-        className="w-full resize-y rounded-md border border-border bg-background p-3 font-mono text-[13px] leading-relaxed focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-        onKeyDown={(e) => {
-          if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-            e.preventDefault();
-            if (!sql.trim() || pending) return;
-            if (e.shiftKey) doSubmit();
-            else doRun();
+    <div className="min-w-0 space-y-4">
+      <SqlEditor
+        dialect="PostgreSQL"
+        initial={sql}
+        draftKey={draftKey}
+        pending={pending}
+        empty={!sql.trim()}
+        insertRef={insertRef}
+        schema={Object.fromEntries(
+          parseSchema(schema ?? "").map((t) => [t.name, t.columns.map((c) => c.name)]),
+        )}
+        onRun={() => submit(false)}
+        onSubmit={() => submit(true)}
+        onChange={(text) => {
+          version.current++;
+          setSql(text);
+          setGrade(null);
+          setRun(null);
+          try {
+            if (draftKey) sessionStorage.setItem(draftKey, text);
+          } catch {
+            /* Keep editing in memory. */
           }
         }}
       />
+      <div aria-live="polite" className="space-y-3 rounded-lg border p-4">
+        <h3 className="flex items-center gap-2 text-sm font-medium">
+          <Terminal size={16} />
+          Results
+        </h3>
+        {!grade && !run && !pending && (
+          <p className="text-sm leading-6 text-muted-foreground">
+            Run to preview rows. Submit to check your answer and save a correct result.
+          </p>
+        )}
+        {run && !run.ok && (
+          <pre className="whitespace-pre-wrap rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
+            {run.error}
+          </pre>
+        )}
+        {run && run.ok && <ResultGrid grid={run} label="Your result" />}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="outline" onClick={doRun} disabled={pending || !sql.trim()}>
-          {pending ? "Running…" : "Run"}
-        </Button>
-        <Button size="sm" onClick={doSubmit} disabled={pending || !sql.trim()}>
-          Submit answer
-        </Button>
-        <span className="text-[11px] text-muted-foreground">
-          Ctrl+Enter runs, Ctrl+Shift+Enter submits
-        </span>
+        {grade && !grade.graded && <p className="text-sm text-muted-foreground">{grade.error}</p>}
+        {grade && grade.graded && (
+          <div className="space-y-3">
+            <Verdict correct={grade.correct}>{grade.feedback}</Verdict>
+            {grade.user && <ResultGrid grid={grade.user} label="Your result" />}
+            {!grade.correct && grade.expected && <ResultGrid grid={grade.expected} label="Expected result" />}
+          </div>
+        )}
       </div>
-
-      {run && !run.ok && (
-        <pre className="whitespace-pre-wrap rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
-          {run.error}
-        </pre>
-      )}
-      {run && run.ok && <ResultGrid grid={run} label="Your result" />}
-
-      {grade && !grade.graded && <p className="text-sm text-muted-foreground">{grade.error}</p>}
-      {grade && grade.graded && (
-        <div className="space-y-3">
-          <Verdict correct={grade.correct}>{grade.feedback}</Verdict>
-          {grade.user && <ResultGrid grid={grade.user} label="Your result" />}
-          {!grade.correct && grade.expected && <ResultGrid grid={grade.expected} label="Expected result" />}
-        </div>
-      )}
     </div>
   );
 }
@@ -277,6 +316,7 @@ function NumericWorkspace({ questionId, onGraded, ask }: AnswerPanelProps) {
       </div>
       <div className="flex flex-wrap gap-2">
         <input
+          aria-label={ask || "Your answer"}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && value.trim() && submit()}
@@ -287,8 +327,9 @@ function NumericWorkspace({ questionId, onGraded, ask }: AnswerPanelProps) {
           {pending ? "Checking…" : "Check answer"}
         </Button>
       </div>
-      <p className="text-[11px] text-muted-foreground">
-        Fractions, decimals, percentages and shorthand like &ldquo;2.5m&rdquo; or &ldquo;80 crore&rdquo; are accepted.
+      <p className="text-xs text-muted-foreground">
+        Fractions, decimals, percentages and shorthand like &ldquo;2.5m&rdquo; or &ldquo;80 crore&rdquo; are
+        accepted.
       </p>
 
       {grade && !grade.graded && <p className="text-sm text-muted-foreground">{grade.error}</p>}

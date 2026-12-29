@@ -11,24 +11,28 @@ and the companies you are targeting.
 
 ---
 
+## Practice interface
+
+The first page includes 24 guest SQL warm-ups with a daily challenge, bookmarks and three study plans. SQL runs on sample data in a browser worker using SQLite. Drafts, completions and bookmarks stay in this browser on this device. Guest results do not count toward account mastery. Signed-in learners can reopen these exercises under **Practice → SQL warm-ups**.
+
+The signed-in question bank uses PostgreSQL for graded SQL. Run with Ctrl or Command + Enter and submit with Ctrl or Command + Shift + Enter. Use the schema menu to inspect sample rows or insert a column. Signed-in SQL drafts are scoped by account and question for the current browser tab. The daily planner, verification and account records use the existing server and Prisma database. This interface update requires no schema migration.
+
 ## Run it on your machine
 
-Copy and paste this. It is the whole thing.
+From the project directory, run the following commands.
 
 ```bash
-git clone https://github.com/satyamsanu-max/data_analyst.git
-cd data_analyst
 npm install
 npm run dev
 ```
 
-Open <http://localhost:3000>, click **Create an account**, and you are in.
+Visit <http://localhost:3000> and select a SQL problem to try the browser-only warm-ups. Select **Get started** for a personalized daily plan and the full question bank.
 
-**Requirements:** Node 20 or newer (`node -v` to check) and git. Nothing else —
+**Requirements** — Use Node 22 or 24 and npm. This update was tested with Node 24. Nothing else —
 no database to install, no cloud account, no API keys.
 
 The first `npm run dev` takes about a minute: it creates `.env`, builds a local
-SQLite database, and loads all 588 questions. It prints each step. Every run
+SQLite database, and loads the full question bank and study library. It prints each step. Every run
 after that starts in a couple of seconds.
 
 ### If something goes wrong

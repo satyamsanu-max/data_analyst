@@ -5,6 +5,8 @@ import { requireUser } from "@/lib/auth";
 import { gradeSql, sqlErrorHint } from "@/lib/verify/sql";
 import { gradeNumeric } from "@/lib/verify/numeric";
 import { runUserQuery } from "@/lib/practice-db";
+import { parseSchema } from "@/lib/sql-schema";
+import { PRACTICE_DDL } from "@/lib/practice-schema";
 import type { AnswerSpec } from "@/data/answers";
 
 export type SqlRunResult =
@@ -126,13 +128,11 @@ export type SampleTable = { table: string; columns: string[]; rows: unknown[][] 
  * dates actually cover. Seeing four rows answers both instantly, which is why
  * every serious SQL platform shows them beside the question.
  */
-export async function practiceSampleAction(): Promise<SampleTable[]> {
+export async function practiceSampleAction(name:string): Promise<SampleTable | null> {
   await requireUser();
-  const tables = ["users", "products", "orders", "order_items", "events"];
-  const out: SampleTable[] = [];
-  for (const table of tables) {
-    const r = await runUserQuery(`SELECT * FROM ${table} LIMIT 4`);
-    if (r.ok) out.push({ table, columns: r.columns, rows: r.rows });
-  }
-  return out;
+  // Resolve against our DDL. Never interpolate a caller-supplied identifier.
+  const table = parseSchema(PRACTICE_DDL).find(t => t.name === name);
+  if (!table) return null;
+  const result = await runUserQuery(`SELECT * FROM ${table.name} LIMIT 4`);
+  return result.ok ? {table:table.name,columns:result.columns,rows:result.rows} : null;
 }

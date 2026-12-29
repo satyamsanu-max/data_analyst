@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { ArrowRight, ArrowRightLeft, Check, Pause, Play, PartyPopper, SkipForward } from "lucide-react";
+import { ArrowRightLeft, Check, Pause, Play, PartyPopper, SkipForward } from "lucide-react";
 import {
   applySwapAction,
   completeTaskAction,
@@ -12,7 +12,7 @@ import {
   swapOptionsDetailedAction,
 } from "@/app/actions";
 import { Workbench, type WorkbenchQuestion } from "./workbench";
-import { Badge, Button, Modal } from "./ui";
+import { Badge, Button, LinkButton, Modal } from "./ui";
 import { CATEGORIES } from "@/data/types";
 import type { Outcome } from "@/lib/mastery";
 import { isOpenTask, nextOpenId } from "@/lib/session";
@@ -77,7 +77,7 @@ export function SessionView({ tasks }: { tasks: TaskCardData[] }) {
   return (
     <div ref={top} className="scroll-mt-20 space-y-5">
       <div>
-        <div className="mb-2 flex items-baseline justify-between text-sm">
+        <div className="mb-1 flex items-baseline justify-between text-sm">
           <span className="font-medium">
             {done} of {tasks.length} done
           </span>
@@ -122,12 +122,8 @@ export function SessionView({ tasks }: { tasks: TaskCardData[] }) {
             {done} of {tasks.length} finished. Tomorrow&rsquo;s session is built from how these went.
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
-            <Link href="/practice">
-              <Button>Keep practising</Button>
-            </Link>
-            <Link href="/progress">
-              <Button variant="outline">See progress</Button>
-            </Link>
+            <LinkButton href="/practice">Keep practising</LinkButton>
+            <LinkButton href="/progress" variant="outline">See progress</LinkButton>
           </div>
         </div>
       )}
@@ -138,6 +134,7 @@ export function SessionView({ tasks }: { tasks: TaskCardData[] }) {
           task={current}
           number={tasks.findIndex((t) => t.id === current.id) + 1}
           total={tasks.length}
+          last={!nextOpenId(tasks,current.id)}
           onNext={() => goTo(nextOpenId(tasks, current.id))}
         />
       )}
@@ -201,11 +198,13 @@ function Focus({
   task,
   number,
   total,
+  last,
   onNext,
 }: {
   task: TaskCardData;
   number: number;
   total: number;
+  last: boolean;
   onNext: () => void;
 }) {
   const q = task.question;
@@ -264,8 +263,8 @@ function Focus({
   const over = elapsed > q.estimatedMinutes * 60;
 
   return (
-    <article className="surface animate-fade-in">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
+    <article className="surface animate-fade-in overflow-hidden">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b bg-secondary/20 px-5 py-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <span>
@@ -298,7 +297,7 @@ function Focus({
         </div>
       </header>
 
-      <div className="p-5">
+      <div className="p-4 sm:p-5">
         <Workbench
           question={q}
           onEngage={engage}
@@ -312,8 +311,7 @@ function Focus({
           }}
           after={
             <Button onClick={onNext}>
-              Next question
-              <ArrowRight className="size-4" />
+              {last?"Finish session":"Next question"}
             </Button>
           }
         />

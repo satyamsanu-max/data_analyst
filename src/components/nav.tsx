@@ -2,180 +2,152 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BarChart3,
   BookOpen,
   CalendarCheck,
-  Dumbbell,
-  Flame,
+  ListChecks,
   Heart,
   LogOut,
-  Moon,
   Search,
-  Settings as SettingsIcon,
-  Sun,
-  type LucideIcon,
+  Settings,
+  ChevronDown,
+  TerminalSquare,
+  Layers,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { signOutAction } from "@/app/auth-actions";
-import { TrackSwitcher } from "./track-switcher";
+import { Brand, ThemeButton } from "./brand";
+import { FullScreenToggle } from "./full-screen";
+import { SearchBar } from "./search-bar";
 
 export type NavUser = { id: string; email: string; name: string | null };
-
-/**
- * Four places, not twenty-five links.
- *
- * The old sidebar listed every bank, library stream and insight page at once,
- * so finding the one thing to do meant reading all of them. Those pages still
- * exist; they are reached from inside the four they belong to.
- */
-const DESTINATIONS: { href: string; label: string; icon: LucideIcon; owns: string[] }[] = [
+const destinations = [
   { href: "/today", label: "Today", icon: CalendarCheck, owns: ["/today"] },
-  { href: "/practice", label: "Practice", icon: Dumbbell, owns: ["/practice", "/bank", "/question", "/companies"] },
-  { href: "/progress", label: "Progress", icon: BarChart3, owns: ["/progress", "/patterns", "/review"] },
+  {
+    href: "/practice",
+    label: "Practice",
+    icon: ListChecks,
+    owns: ["/practice", "/bank", "/question", "/companies", "/warmup"],
+  },
   { href: "/library", label: "Library", icon: BookOpen, owns: ["/library"] },
+  { href: "/progress", label: "Progress", icon: BarChart3, owns: ["/progress", "/patterns", "/review"] },
 ];
 
-function activeHref(pathname: string): string | null {
-  const owner = DESTINATIONS.find((d) =>
-    d.owns.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)),
-  );
-  return owner?.href ?? null;
-}
-
-const iconButton =
-  "flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground";
-
-export function Sidebar({
-  initialTheme,
+export function Navigation({
   user,
   activeTrack,
+  focus,
 }: {
-  initialTheme: "dark" | "light";
   user: NavUser;
   activeTrack: string;
+  focus: boolean;
 }) {
-  const pathname = usePathname();
-  const current = activeHref(pathname);
-  const [theme, setTheme] = useState(initialTheme);
-  const name = user.name ?? user.email.split("@")[0];
-
-  function toggleTheme() {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    // Cookie, not localStorage, so the server renders the right class and there
-    // is no flash on the next navigation.
-    document.cookie = `theme=${next}; path=/; max-age=31536000; samesite=lax`;
-    document.documentElement.classList.toggle("dark", next === "dark");
-  }
-
-  const actions = (
-    <>
-      <button type="button" onClick={toggleTheme} aria-label="Switch theme" title="Switch theme" className={iconButton}>
-        {theme === "dark" ? <Moon className="size-4" /> : <Sun className="size-4" />}
-      </button>
-      <Link href="/settings" aria-label="Settings" title="Settings" className={iconButton}>
-        <SettingsIcon className="size-4" />
-      </Link>
-      <form action={signOutAction}>
-        <button type="submit" aria-label="Sign out" title="Sign out" className={iconButton}>
-          <LogOut className="size-4" />
-        </button>
-      </form>
-    </>
-  );
-
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const menu = useRef<HTMLDivElement>(null);
+  useEffect(() => setOpen(false), [path]);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: Event) => {
+      if (!menu.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        menu.current?.querySelector("button")?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+      document.removeEventListener("keydown", key);
+    };
+  }, [open]);
+  const name = user.name || user.email.split("@")[0];
+  const links = destinations.map((d) => (
+    <Link
+      key={d.href}
+      href={d.href}
+      aria-current={d.owns.some((p) => path === p || path.startsWith(p + "/")) ? "page" : undefined}
+    >
+      <d.icon className="size-5 lg:hidden" />
+      {d.label}
+    </Link>
+  ));
   return (
     <>
-      {/* Phone: a slim top bar, and the destinations within thumb reach. */}
-      <div className="flex items-center justify-between border-b border-border px-4 py-2 lg:hidden">
-        <Link href="/today" className="flex items-center gap-2 text-sm font-semibold">
-          <Flame className="size-4 text-medium" />
-          LYFF
-        </Link>
-        <div className="flex items-center">
-          <Link
-            href="/support"
-            aria-label="Support and contact"
-            className={cn(iconButton, "text-support hover:text-support")}
-          >
-            <Heart className="size-4 fill-current" />
-          </Link>
-          <Link href="/search" aria-label="Search" className={iconButton}>
-            <Search className="size-4" />
-          </Link>
-          {actions}
-        </div>
-      </div>
-      <nav
-        aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
-      >
-        {DESTINATIONS.map((d) => (
-          <Link
-            key={d.href}
-            href={d.href}
-            aria-current={current === d.href ? "page" : undefined}
-            className={cn(
-              "flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium",
-              current === d.href ? "text-primary" : "text-muted-foreground",
-            )}
-          >
-            <d.icon className="size-5" />
-            {d.label}
-          </Link>
-        ))}
-      </nav>
-
-      <aside data-chrome className="hidden border-r border-border bg-card/40 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-56 lg:shrink-0 lg:flex-col lg:p-3">
-        <Link href="/today" className="mb-5 flex items-center gap-2.5 px-2 pt-1">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-primary/15">
-            <Flame className="size-4 text-primary" />
-          </span>
-          <span className="leading-tight">
-            <span className="block text-sm font-semibold tracking-tight">LYFF</span>
-            <span className="block text-[11px] text-muted-foreground">Late Your Fate Forward</span>
-          </span>
-        </Link>
-
-        <nav aria-label="Main" className="space-y-1">
-          {DESTINATIONS.map((d) => (
-            <Link
-              key={d.href}
-              href={d.href}
-              aria-current={current === d.href ? "page" : undefined}
-              className={cn(
-                "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
-                current === d.href
-                  ? "bg-primary/10 font-medium text-primary"
-                  : "text-muted-foreground hover:bg-accent hover:text-foreground",
-              )}
-            >
-              <d.icon className="size-4" />
-              {d.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="mt-auto space-y-3">
-          <Link
-            href="/support"
-            aria-current={pathname === "/support" ? "page" : undefined}
-            className="flex items-center gap-2 rounded-md border border-support/50 bg-support/10 px-3 py-2 text-sm font-medium transition-colors hover:bg-support/20"
-          >
-            <Heart className="size-4 shrink-0 fill-current text-support" />
-            Support and contact
-          </Link>
-          <TrackSwitcher active={activeTrack} />
-          <div className="border-t border-border pt-2">
-            <div className="truncate px-2 text-sm font-medium" title={user.email}>
-              {name}
+      <header className="site-bar" data-chrome>
+        <div className="wrap bar-inner">
+          <Brand href="/today" />
+          <nav className="primary-nav hidden lg:flex" aria-label="Main">
+            {links}
+          </nav>
+          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+            <div className="mr-2 hidden max-w-[22vw] lg:block">
+              <SearchBar />
             </div>
-            <div className="mt-1 flex items-center">{actions}</div>
+            <Link href="/search" aria-label="Search" className="icon-btn lg:!hidden">
+              <Search className="size-5" />
+            </Link>
+            <ThemeButton />
+            <div className="hidden lg:block">
+              <FullScreenToggle initial={focus} place="bar" />
+            </div>
+            <div className="relative ml-1" ref={menu}>
+              <button
+                className="flex items-center gap-1.5 rounded-md"
+                title="Account"
+                aria-label="Account menu"
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+              >
+                <span className="grid size-8 place-items-center rounded-full bg-primary/15 text-sm font-semibold uppercase text-primary">
+                  {name.slice(0, 1)}
+                </span>
+                <ChevronDown className="size-4 text-muted-foreground" />
+              </button>
+              {open && (
+                <div className="user-popover" onClick={() => setOpen(false)}>
+                  <div className="mb-1 border-b px-3 py-2.5">
+                    <p className="truncate font-semibold">{name}</p>
+                    <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+                  </div>
+                  <Link href="/tracks">
+                    <Layers />
+                    {activeTrack}
+                    <span className="ml-auto text-xs text-muted-foreground">Switch</span>
+                  </Link>
+                  <Link href="/warmup">
+                    <TerminalSquare />
+                    SQL warm-ups
+                  </Link>
+                  <Link href="/settings">
+                    <Settings />
+                    Settings
+                  </Link>
+                  <Link href="/support">
+                    <Heart />
+                    Support and contact
+                  </Link>
+                  <form action={signOutAction} className="mt-1 border-t pt-1">
+                    <button type="submit">
+                      <LogOut />
+                      Sign out
+                    </button>
+                  </form>
+                </div>
+              )}
+            </div>
           </div>
         </div>
-      </aside>
+      </header>
+      <nav className="mobile-tabs lg:hidden" aria-label="Mobile">
+        {links}
+      </nav>
     </>
   );
 }

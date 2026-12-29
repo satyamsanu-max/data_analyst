@@ -33,6 +33,7 @@ export function toTaskCards(plan: FullPlan, fromLastTime: Set<string> = new Set(
     slotLabel: slotLabelFor(t.question.category),
     question: {
       id: t.question.id,
+      ownerId: plan.userId,
       title: t.question.title,
       category: t.question.category,
       topicName: t.question.topic.name,

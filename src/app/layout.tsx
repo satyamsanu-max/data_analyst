@@ -1,18 +1,15 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Inter } from "next/font/google";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
 import { cookies } from "next/headers";
 import "./globals.css";
 import { FullScreenToggle } from "@/components/full-screen";
-import { Sidebar } from "@/components/nav";
-import { SearchBar } from "@/components/search-bar";
+import { Navigation } from "@/components/nav";
 import { TimeZone } from "@/components/time-zone";
 import { Toaster } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { activeTrackFor } from "@/lib/plan-service";
 import { cn } from "@/lib/utils";
-
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display", display: "swap" });
 
 export const metadata: Metadata = {
   title: "LYFF — Late Your Fate Forward",
@@ -41,28 +38,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang="en"
-      className={cn(inter.variable, display.variable, theme === "dark" && "dark")}
-      // Themes the whole app for the track you are preparing for; see globals.css.
+      className={cn(theme === "dark" && "dark")}
       data-track={activeTrack ?? undefined}
       data-focus={fullScreen ? "on" : undefined}
       suppressHydrationWarning
     >
       <body>
         {user ? (
-          <div className="flex min-h-screen flex-col lg:flex-row">
-            <Sidebar initialTheme={theme} user={user} activeTrack={activeTrack!} />
-            <main className="min-w-0 flex-1">
-              {/* One search box, on every page, covering the whole app. */}
-              <div data-chrome className="sticky top-0 z-30 hidden border-b border-border bg-background/85 backdrop-blur lg:block">
-                <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-8 py-2.5">
-                  <div className="w-full max-w-md">
-                    <SearchBar />
-                  </div>
-                  <FullScreenToggle initial={fullScreen} place="bar" />
-                </div>
-              </div>
+          <div className="min-h-screen">
+            <Navigation focus={fullScreen} user={user} activeTrack={activeTrack!} />
+            <main className="min-w-0">
               <FullScreenToggle initial={fullScreen} place="page" />
-              <div data-page className="mx-auto max-w-5xl px-4 py-5 pb-24 sm:px-6 lg:px-8 lg:py-8">{children}</div>
+              <div data-page className="wrap py-6 pb-24 sm:py-8 sm:pb-24 lg:pb-16">{children}</div>
             </main>
           </div>
         ) : (

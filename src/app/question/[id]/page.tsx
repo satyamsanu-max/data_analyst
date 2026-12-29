@@ -1,3 +1,4 @@
+import type { Filters } from "@/components/practice-bank";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
@@ -6,13 +7,7 @@ import { Badge } from "@/components/ui";
 import { QuestionPractice } from "@/components/question-practice";
 import { OUTCOME_LABELS, type Outcome } from "@/lib/mastery";
 import { PRACTICE_DDL } from "@/lib/practice-db";
-import {
-  CATEGORY_CLASS,
-  DIFFICULTY_CLASS,
-  STATUS_LABEL,
-  categorySlug,
-  formatSeconds,
-} from "@/lib/utils";
+import { CATEGORY_CLASS, DIFFICULTY_CLASS, STATUS_LABEL, categorySlug, formatSeconds } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +20,13 @@ function parseArr(s: string): string[] {
   }
 }
 
-export default async function QuestionPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function QuestionPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Filters>;
+}) {
   const { id } = await params;
   const user = await requireUserPage(`/question/${id}`);
   const q = await prisma.question.findUnique({
@@ -40,6 +41,13 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
   });
   if (!q) notFound();
 
+  const filters = await searchParams;
+  const query = new URLSearchParams();
+  for (const key of ["topic", "difficulty", "q", "status"] as const) {
+    const value = filters[key];
+    if (value && typeof value === "string") query.set(key, value);
+  }
+  const bank = "/bank/" + categorySlug(q.category) + (query.size ? "?" + query.toString() : "");
   const concepts = parseArr(q.concepts);
   const skills = parseArr(q.skillsTested);
   const progress = q.progress[0] ?? null;
@@ -59,11 +67,8 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
   return (
     <div className="space-y-5">
       <div>
-        <Link
-          href={`/bank/${categorySlug(q.category)}`}
-          className="text-sm text-muted-foreground hover:text-foreground"
-        >
-          ← All {q.category} questions
+        <Link href={bank} className="text-sm text-muted-foreground hover:text-foreground">
+          All {q.category} questions
         </Link>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <Badge className={CATEGORY_CLASS[q.category]}>{q.category}</Badge>
@@ -81,9 +86,11 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
 
       <div className="surface p-5">
         <QuestionPractice
+          bank={bank}
           key={q.id}
           question={{
             id: q.id,
+            ownerId: user.id,
             category: q.category,
             verification: q.verification,
             prompt: q.prompt,

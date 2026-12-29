@@ -9,7 +9,7 @@ import { Workbench, type WorkbenchQuestion } from "./workbench";
  * The question page's workspace: the same one as Today's session, recording
  * straight to your progress. Untimed, because there is no session clock here.
  */
-export function QuestionPractice({ question }: { question: WorkbenchQuestion }) {
+export function QuestionPractice({ question, bank }: { question: WorkbenchQuestion; bank: string }) {
   const router = useRouter();
 
   return (
@@ -21,9 +21,14 @@ export function QuestionPractice({ question }: { question: WorkbenchQuestion }) 
         return r;
       }}
       after={
-        <Link href="/today" className="text-sm text-primary hover:underline">
-          Back to today&rsquo;s session →
-        </Link>
+        <div className="flex flex-wrap items-center gap-4 text-sm">
+          <Link href="/today" className="text-muted-foreground hover:text-foreground">
+            Today’s session
+          </Link>
+          <Link href={bank} className="cta">
+            More {question.category} questions
+          </Link>
+        </div>
       }
     />
   );

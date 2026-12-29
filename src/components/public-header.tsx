@@ -1,28 +1,110 @@
-import Link from "next/link";
-import { Flame, Heart } from "lucide-react";
-import { LinkButton } from "./ui";
+"use client";
+import { useEffect, useState } from "react";
+import { Menu, X } from "lucide-react";
+import { Brand, ThemeButton } from "./brand";
 
-/** The top bar on pages a signed-out visitor can open. */
-export function PublicHeader() {
+export function PublicHeader({ demo = false }: { demo?: boolean }) {
+  const [hash, setHash] = useState("");
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const change = () => {
+      setHash(location.pathname === "/support" ? "#support" : location.hash);
+      setShow(false);
+    };
+    change();
+    window.addEventListener("hashchange", change);
+    return () => window.removeEventListener("hashchange", change);
+  }, []);
+  const items = [
+    ["Practice", "/#practice"],
+    ["Study plans", "/#plans"],
+    ["Bookmarks", "/#saved"],
+    ...(!demo
+      ? [
+          ["Interview tracks", "/#tracks"],
+          ["Support", "/support"],
+        ]
+      : []),
+  ];
+  const links = items.map(([label, url]) => (
+    <a
+      href={url}
+      key={url}
+      onClick={() => setShow(false)}
+      aria-current={
+        (
+          hash.startsWith("#plan-")
+            ? url.endsWith("plans")
+            : hash === "#plans" || hash === "#saved" || hash === "#support" || hash === "#tracks"
+              ? url.endsWith(hash.slice(1))
+              : label === "Practice"
+        )
+          ? "page"
+          : undefined
+      }
+    >
+      {label}
+    </a>
+  ));
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-        <Link href="/" className="flex items-center gap-2">
-          <Flame className="size-5 text-medium" />
-          <span className="text-sm font-semibold tracking-tight">LYFF</span>
-          <span className="hidden text-xs text-muted-foreground sm:inline">Late Your Fate Forward</span>
-        </Link>
-        <span className="flex items-center gap-1">
-          <LinkButton variant="ghost" href="/support" className="px-2.5 sm:px-4" aria-label="Support and contact">
-            <Heart className="size-4 fill-current text-support" />
-            <span className="hidden sm:inline">Support</span>
-          </LinkButton>
-          <LinkButton variant="ghost" href="/signin" className="px-2.5 sm:px-4">
-            Sign in
-          </LinkButton>
-          <LinkButton href="/signup">Get started</LinkButton>
-        </span>
+    <header className="site-bar">
+      <div className="wrap bar-inner">
+        <Brand />
+        <nav className="primary-nav hidden lg:flex" aria-label="Main">
+          {links}
+        </nav>
+        <div className="ml-auto flex items-center gap-1 whitespace-nowrap sm:gap-3">
+          <span className="hidden sm:contents">
+            <ThemeButton />
+          </span>
+          {!demo && (
+            <>
+              <a
+                href="/signin"
+                className="hidden min-[360px]:inline-flex px-2 py-2 text-sm font-medium hover:text-primary sm:px-3"
+              >
+                Sign in
+              </a>
+              <a
+                href="/signup"
+                className="rounded-lg bg-primary px-2.5 py-2 text-[13px] sm:text-sm font-semibold text-primary-foreground transition hover:brightness-110 sm:px-4"
+              >
+                Get started
+              </a>
+            </>
+          )}
+          {demo && (
+            <a href="/#plan-0" className="cta">
+              Start learning
+            </a>
+          )}
+          <button
+            className="icon-btn lg:hidden"
+            aria-label="Menu"
+            aria-expanded={show}
+            onClick={() => setShow(!show)}
+          >
+            {show ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
       </div>
+      {show && (
+        <nav
+          aria-label="Mobile"
+          className="grid gap-1 border-t bg-card p-3 text-sm font-medium lg:hidden [&>a]:rounded-md [&>a]:p-3 [&>a]:hover:bg-secondary"
+        >
+          {links}
+          {!demo && (
+            <a href="/signin" className="min-[360px]:hidden">
+              Sign in
+            </a>
+          )}
+          <div className="flex items-center justify-between gap-3 px-3 text-muted-foreground sm:hidden">
+            Appearance
+            <ThemeButton />
+          </div>
+        </nav>
+      )}
     </header>
   );
 }

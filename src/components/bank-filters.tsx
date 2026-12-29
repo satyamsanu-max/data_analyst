@@ -1,14 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { Search } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Filters = { q?: string; topic?: string; difficulty?: string; status?: string };
 
-const control =
-  "h-9 rounded-md border border-border bg-card px-2 text-sm focus:border-primary focus:outline-none";
+const control = "field";
 
 /**
  * One row of controls, replacing a card of every topic as a chip — sixteen of
@@ -31,6 +30,7 @@ export function BankFilters({
 }) {
   const router = useRouter();
   const [q, setQ] = useState(filters.q ?? "");
+  useEffect(() => setQ(filters.q ?? ""), [filters.q]);
 
   function apply(patch: Filters) {
     const params = new URLSearchParams();
@@ -49,17 +49,37 @@ export function BankFilters({
         }}
         className="relative min-w-[12rem] flex-1"
       >
-        <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <button
+          type="submit"
+          aria-label="Search"
+          className="absolute inset-y-0 left-0 grid w-9 place-items-center text-muted-foreground hover:text-primary"
+        >
+          <Search size={16} />
+        </button>
         <input
+          enterKeyHint="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search titles, then press Enter"
+          placeholder="Search questions"
           aria-label="Search this topic"
-          className={cn(control, "w-full pl-8")}
+          className={cn(control, "w-full pl-9 pr-8")}
         />
+        {q && (
+          <button
+            type="button"
+            aria-label="Clear search"
+            className="absolute right-3 top-3 text-muted-foreground"
+            onClick={() => {
+              setQ("");
+              apply({ q: "" });
+            }}
+          >
+            <X size={16} />
+          </button>
+        )}
       </form>
 
-      <div className="flex rounded-md border border-border bg-card p-0.5" role="group" aria-label="Difficulty">
+      <div className="flex rounded-lg border border-border bg-card p-1" role="group" aria-label="Difficulty">
         {["", "Easy", "Medium", "Hard"].map((d) => (
           <button
             type="button"
@@ -67,7 +87,7 @@ export function BankFilters({
             aria-pressed={(filters.difficulty ?? "") === d}
             onClick={() => apply({ difficulty: d })}
             className={cn(
-              "rounded px-2.5 py-1 text-xs transition-colors",
+              "rounded-md px-2.5 py-1.5 text-[13px] leading-[18px] transition-colors",
               (filters.difficulty ?? "") === d
                 ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground",
@@ -82,7 +102,7 @@ export function BankFilters({
         value={filters.topic ?? ""}
         onChange={(e) => apply({ topic: e.target.value })}
         aria-label="Subtopic"
-        className={cn(control, "max-w-[14rem]")}
+        className={cn(control, "max-w-[12rem] flex-1")}
       >
         <option value="">All subtopics</option>
         {topics.map((t) => (

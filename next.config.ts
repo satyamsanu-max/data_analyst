@@ -17,6 +17,7 @@ const OLD_LIBRARY_PATHS = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  devIndicators: false,
   /**
    * PGlite ships Postgres as WASM and resolves its assets at runtime. Bundling
    * it breaks that resolution — the loader hands Node a URL where a path is

@@ -40,9 +40,8 @@ export function FullScreenToggle({ initial, place }: { initial: boolean; place: 
 
   if (place === "bar") {
     return (
-      <Button variant="ghost" size="sm" onClick={() => apply(true)} title="Hide the menu and show only the page">
+      <Button variant="ghost" size="icon" className="text-muted-foreground" onClick={() => apply(true)} title="Full screen" aria-label="Full screen">
         <Maximize2 className="size-4" />
-        Full screen
       </Button>
     );
   }

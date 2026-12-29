@@ -4,74 +4,89 @@
 
 @layer base {
   :root {
-    --background: 220 24% 97%;
-    --foreground: 222 30% 12%;
+    --font-inter: "Inter Variable";
+    --font-display: "Inter Variable";
+    --background: 36 12% 98%;
+    --foreground: 240 5% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 222 30% 12%;
-    --primary: 221 83% 53%;
+    --primary: 19 86% 37%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 220 14% 96%;
-    --secondary-foreground: 222 30% 20%;
-    --muted: 220 14% 96%;
-    --muted-foreground: 220 10% 40%;
-    --accent: 220 14% 94%;
-    --accent-foreground: 222 30% 20%;
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 220 16% 89%;
-    --input: 220 13% 88%;
-    --ring: 221 83% 53%;
+    --secondary: 30 6% 94%;
+    --muted-foreground: 240 4% 39%;
+    --accent: 35 10% 91%;
+    --destructive: 0 72% 45%;
+    --border: 30 5% 87%;
+    --input: 30 4% 83%;
     --radius: 0.8rem;
-
-    --easy: 152 60% 36%;
-    --medium: 38 92% 42%;
-    --hard: 0 72% 48%;
+    --easy: 159 85% 27%;
+    --medium: 36 94% 32%;
+    --hard: 355 72% 43%;
     --support: 340 76% 44%;
+    color-scheme: light;
   }
-
   .dark {
-    --background: 224 30% 7%;
-    --foreground: 210 20% 94%;
-    --card: 223 24% 10.5%;
-    --card-foreground: 210 20% 94%;
-    --primary: 217 91% 63%;
-    --primary-foreground: 224 40% 8%;
-    --secondary: 223 24% 16%;
-    --secondary-foreground: 210 20% 92%;
-    --muted: 223 24% 16%;
-    --muted-foreground: 218 14% 65%;
-    --accent: 223 24% 18%;
-    --accent-foreground: 210 20% 94%;
-    --destructive: 0 63% 48%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 223 18% 18%;
-    --input: 223 20% 22%;
-    --ring: 217 91% 63%;
-
-    --easy: 152 62% 48%;
-    --medium: 38 95% 58%;
-    --hard: 0 84% 64%;
-    --support: 343 90% 70%;
+    --background: 240 5% 7%;
+    --foreground: 30 8% 95%;
+    --card: 240 4% 10%;
+    --primary: 22 100% 64%;
+    --primary-foreground: 16 48% 8%;
+    --secondary: 240 4% 15%;
+    --muted-foreground: 240 4% 68%;
+    --accent: 240 4% 18%;
+    --destructive: 355 82% 67%;
+    --border: 240 4% 19%;
+    --input: 240 4% 23%;
+    --easy: 157 60% 56%;
+    --medium: 42 95% 63%;
+    --hard: 355 94% 71%;
+    --support: 345 86% 70%;
+    color-scheme: dark;
   }
-
-  /*
-   * One accent per track, over the same neutral surfaces. Every button, link,
-   * meter and focus ring resolves through --primary, so naming the track on an
-   * element re-themes everything inside it. Light mode needs darker steps: the
-   * dark-mode amber and green are unreadable as text on white.
-   */
-  [data-track="Data Science"] { --primary: 161 84% 25%; --ring: 161 84% 25%; }
-  [data-track="Product Management"] { --primary: 28 92% 34%; --ring: 28 92% 34%; }
-  [data-track="Business Analyst"] { --primary: 262 68% 54%; --ring: 262 68% 54%; }
-  [data-track="Custom"] { --primary: 312 72% 42%; --ring: 312 72% 42%; }
-  [data-track="Data Analyst"] { --primary: 221 83% 51%; --ring: 221 83% 51%; }
-
-  .dark[data-track="Data Science"], .dark [data-track="Data Science"] { --primary: 160 74% 45%; --ring: 160 74% 45%; }
-  .dark[data-track="Product Management"], .dark [data-track="Product Management"] { --primary: 38 92% 55%; --ring: 38 92% 55%; }
-  .dark[data-track="Business Analyst"], .dark [data-track="Business Analyst"] { --primary: 265 85% 72%; --ring: 265 85% 72%; }
-  .dark[data-track="Custom"], .dark [data-track="Custom"] { --primary: 312 80% 68%; --ring: 312 80% 68%; }
-  .dark[data-track="Data Analyst"], .dark [data-track="Data Analyst"] { --primary: 217 91% 63%; --ring: 217 91% 63%; }
-
+  :root,
+  .dark {
+    --ring: var(--primary);
+    --muted: var(--secondary);
+    --card-foreground: var(--foreground);
+    --accent-foreground: var(--foreground);
+    --secondary-foreground: var(--foreground);
+    --destructive-foreground: var(--background);
+  }
+  html {
+    scroll-padding-top: 5rem;
+  }
+  ::selection {
+    background: hsl(var(--primary) / 0.24);
+  }
+  button,
+  a,
+  input,
+  select,
+  summary {
+    -webkit-tap-highlight-color: transparent;
+  }
+  select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23898787' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.65rem center;
+  }
+  select[class] {
+    padding-right: 2.1rem !important;
+    cursor: pointer;
+  }
+  option {
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.03em;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: hsl(var(--muted-foreground) / 0.85);
+  }
   * {
     @apply border-border;
   }
@@ -89,12 +104,60 @@
 }
 
 @layer components {
+  .wrap {
+    width: min(100% - 5rem, 74rem);
+    margin-inline: auto;
+  }
+  .site-bar {
+    @apply sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur;
+  }
+  .bar-inner {
+    @apply flex h-[68px] items-center gap-11;
+  }
+  .primary-nav {
+    @apply h-full items-stretch gap-8;
+  }
+  .primary-nav > * {
+    @apply relative flex items-center text-sm font-medium text-muted-foreground transition-colors hover:text-foreground;
+  }
+  .primary-nav > [aria-current] {
+    @apply text-foreground;
+  }
+  .primary-nav > [aria-current]::after {
+    content: "";
+    @apply absolute -bottom-px inset-x-0 h-[3px] rounded-t bg-primary;
+  }
+  .icon-btn {
+    @apply grid size-9 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground;
+  }
+  .mobile-tabs {
+    @apply fixed bottom-0 inset-x-0 z-40 grid grid-cols-4 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur;
+  }
+  .mobile-tabs > * {
+    @apply flex flex-col items-center justify-center gap-1 py-2.5 text-xs font-medium text-muted-foreground;
+  }
+  .mobile-tabs > [aria-current] {
+    @apply text-primary;
+  }
+  .user-popover {
+    @apply absolute right-0 top-full mt-3 w-64 rounded-xl border bg-card p-1.5 text-sm shadow-xl;
+  }
+  .user-popover a,
+  .user-popover button {
+    @apply flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left hover:bg-secondary;
+  }
+  .user-popover svg {
+    @apply size-4 text-muted-foreground;
+  }
+  .field {
+    @apply h-10 min-w-0 rounded-lg border border-border bg-card px-3 text-sm outline-none transition-colors hover:border-input focus:border-primary focus:ring-2 focus:ring-primary/15;
+  }
   .surface {
-    @apply rounded-lg border border-border bg-card shadow-sm shadow-black/5 dark:shadow-black/30;
+    @apply rounded-lg border border-border bg-card;
   }
 
   .stat-label {
-    @apply text-[11px] font-medium uppercase tracking-wider text-muted-foreground;
+    @apply text-xs font-medium tracking-normal text-muted-foreground;
   }
 
   .meter {
@@ -154,4 +217,279 @@ pre {
     max-width: 80rem;
     padding-top: 0.5rem;
   }
+}
+
+@media (max-width: 1023px) {
+  .wrap {
+    width: calc(100% - 2.5rem);
+  }
+  .bar-inner {
+    height: 60px;
+    gap: 1rem;
+  }
+}
+@media (max-width: 640px) {
+  .wrap {
+    width: calc(100% - 2rem);
+  }
+  .field,
+  input[type="search"] {
+    font-size: 1rem;
+  }
+  [role="group"] > button {
+    min-height: 38px;
+  }
+}
+
+/* Practice browser and shared workspace */
+@layer components {
+  .challenge {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: 27px 34px 28px;
+    border-radius: 16px;
+    color: #fff;
+    background: #1b161a;
+    --easy: 157 70% 65%;
+    --medium: 42 99% 67%;
+    --hard: 355 100% 77%;
+  }
+  .challenge::before,
+  .challenge::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .challenge::before {
+    background: url("/camp.png") right 49% / cover no-repeat;
+    left: 22%;
+    image-rendering: pixelated;
+  }
+  .challenge::after {
+    background: linear-gradient(
+      90deg,
+      #1b161a 0%,
+      #1b161a 22%,
+      rgba(27, 22, 26, 0.95) 27%,
+      rgba(27, 22, 26, 0.62) 39%,
+      transparent 61%
+    );
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px #ffffff12;
+  }
+  .cta {
+    @apply inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-[17px] text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .challenge .cta {
+    background: #ff8c49;
+    color: #21130b;
+  }
+  .challenge .cta:hover {
+    background: #ffa061;
+  }
+  .cta.subtle {
+    @apply border border-input bg-transparent text-foreground hover:bg-secondary;
+  }
+  .filters {
+    display: grid;
+    grid-template-columns: minmax(13rem, 1fr) 8.2rem 7.25rem 7.5rem;
+    gap: 0.6rem;
+  }
+  .filters select {
+    width: 100%;
+  }
+  .company {
+    @apply inline-flex items-center gap-2.5 text-[13px] font-medium;
+  }
+  .company svg {
+    @apply size-[18px];
+  }
+  .problem-list {
+    @apply mt-5;
+  }
+  .problem-grid {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 74px minmax(0, 1fr) 20% 17% 44px;
+  }
+  .table-head {
+    @apply h-10 rounded-lg bg-secondary/70 text-[13px] font-medium text-muted-foreground;
+  }
+  .table-head > :first-child {
+    @apply text-center;
+  }
+  .problem-item {
+    @apply relative min-h-[59px] border-b border-border/75 py-2 text-sm transition-colors hover:bg-card;
+  }
+  .problem-link {
+    @apply pr-3 text-[15px] font-medium leading-snug tracking-[-.015em] hover:text-primary;
+  }
+  .problem-link:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .problem-item button {
+    position: relative;
+  }
+  .sql-editor {
+    @apply min-w-0 overflow-hidden rounded-xl border bg-background;
+  }
+  .code-mount {
+    min-height: 230px;
+  }
+  .code-mount .cm-editor {
+    @apply bg-background font-mono text-[14px];
+  }
+  .code-mount .cm-editor.cm-focused {
+    outline: none;
+  }
+  .code-mount:focus-within {
+    box-shadow: inset 0 0 0 1px hsl(var(--primary) / 0.4);
+  }
+  .code-mount .cm-scroller {
+    font-family: inherit;
+    line-height: 1.8;
+    min-height: 230px;
+    max-height: 55vh;
+  }
+  .code-mount .cm-gutters {
+    background: transparent;
+    border-right: none;
+    min-width: 38px;
+    color: hsl(var(--muted-foreground) / 0.65);
+  }
+  .code-mount .cm-lineNumbers .cm-gutterElement {
+    padding: 0 12px 0 6px;
+  }
+  .code-mount .cm-content {
+    padding-block: 14px;
+  }
+  .code-mount .cm-activeLine,
+  .code-mount .cm-activeLineGutter {
+    background: hsl(var(--muted-foreground) / 0.06);
+  }
+  .code-mount .cm-cursor {
+    border-left-color: hsl(var(--primary));
+  }
+  .code-mount .cm-selectionBackground,
+  .code-mount .cm-focused .cm-selectionBackground {
+    background: hsl(var(--primary) / 0.2) !important;
+  }
+  .code-mount .cm-tooltip {
+    @apply border-input bg-card text-foreground;
+  }
+  .code-mount .cm-tooltip-autocomplete ul li[aria-selected] {
+    @apply bg-secondary text-primary;
+  }
+}
+@media (max-width: 960px) {
+  .challenge::before {
+    left: 0;
+    background-size: cover;
+    background-position: 60% 53%;
+  }
+  .challenge::after {
+    background: linear-gradient(90deg, #19161a 0%, #19161ad9 26%, transparent 75%);
+  }
+}
+@media (max-width: 740px) {
+  .filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .filters > div:first-child {
+    grid-column: 1/-1;
+  }
+  .filters select.field {
+    font-size: 13px;
+    padding-left: 10px;
+    padding-right: 22px !important;
+    background-position: right 6px center;
+  }
+  .problem-grid {
+    grid-template-columns: 42px minmax(0, 1fr) 88px 34px;
+  }
+  .problem-grid.table-head > :first-child {
+    font-size: 0;
+  }
+  .problem-grid .hide-small {
+    display: none;
+  }
+  .problem-link {
+    font-size: 14px;
+  }
+  .challenge {
+    padding: 22px;
+  }
+  .bar-inner .primary-nav {
+    gap: 18px;
+  }
+}
+@media (max-width: 580px) {
+  .challenge {
+    padding: 20px;
+    border-radius: 13px;
+  }
+  .bar-inner {
+    gap: 6px;
+  }
+  .bar-inner > a:first-child {
+    gap: 5px;
+    font-size: 20px;
+  }
+  .bar-inner > a:first-child svg {
+    width: 27px;
+  }
+  .challenge::before {
+    background-size: auto 100%;
+    background-position: 76% 50%;
+  }
+  .challenge::after {
+    background:
+      linear-gradient(90deg, rgba(23, 18, 24, 0.95), rgba(23, 18, 24, 0.45) 67%, transparent),
+      linear-gradient(#15101455, transparent);
+  }
+  .challenge h1 {
+    max-width: 16ch;
+    font-size: 24px;
+  }
+  .challenge .cta {
+    margin-top: 18px;
+    height: 38px;
+    font-size: 13px;
+  }
+  .problem-grid {
+    grid-template-columns: 28px minmax(0, 1fr) 79px 30px;
+  }
+  .problem-grid > :first-child {
+    justify-self: start;
+  }
+  .problem-grid .icon-btn {
+    width: 30px;
+  }
+  .problem-grid > span svg[width="14"] {
+    display: none;
+  }
+}
+.auth-art {
+  position: relative;
+  isolation: isolate;
+  min-height: min(75svh, 720px);
+  padding: clamp(32px, 4vw, 72px);
+  border-radius: 20px;
+  overflow: hidden;
+  color: white;
+  background: #20171d;
+}
+.auth-art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#20171d 25%, #20171dc7 39%, transparent 69%),
+    url("/camp.png") 74% bottom / auto 76% no-repeat;
+  image-rendering: pixelated;
 }

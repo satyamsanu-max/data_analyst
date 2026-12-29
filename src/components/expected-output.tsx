@@ -39,7 +39,7 @@ export function ExpectedOutput({ expectedShape }: { expectedShape: string | null
   return (
     <div>
       <div className="mb-1.5 flex items-baseline justify-between gap-3">
-        <h3 className="text-sm font-medium">Your result should look like this</h3>
+        <h3 className="text-sm font-medium">Expected output</h3>
         <span className="shrink-0 text-xs text-muted-foreground">
           {shape.rows.length} of {shape.totalRows} {shape.totalRows === 1 ? "row" : "rows"}
         </span>
@@ -69,7 +69,7 @@ export function ExpectedOutput({ expectedShape }: { expectedShape: string | null
         </table>
       </div>
       <p className="mt-1.5 text-xs text-muted-foreground">
-        Column names are not graded. Values and row order are.
+        Match the values and column order. Sort rows when requested.
       </p>
     </div>
   );

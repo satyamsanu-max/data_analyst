@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 // ---------------------------------------------------------------- Button
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
@@ -21,8 +21,8 @@ const buttonVariants = cva(
       },
       size: {
         default: "h-9 px-4 py-2",
-        sm: "h-8 rounded-md px-3 text-xs",
-        lg: "h-11 rounded-md px-8 text-base",
+        sm: "h-9 rounded-md px-3 text-[13px]",
+        lg: "h-11 rounded-md px-6 text-[15px]",
         icon: "h-9 w-9",
       },
     },
@@ -68,12 +68,12 @@ export function PageHeader({
     <header>
       {back && (
         <Link href={back.href} className="mb-2 inline-block text-sm text-muted-foreground hover:text-foreground">
-          ← {back.label}
+          {back.label}
         </Link>
       )}
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+          <h1 className="text-[28px] font-semibold tracking-[-0.035em]">{title}</h1>
           {children && <div className="mt-0.5 max-w-2xl text-sm text-muted-foreground">{children}</div>}
         </div>
         {action}
@@ -140,7 +140,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium",
+        "inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium",
         "border-border bg-secondary text-secondary-foreground",
         className,
       )}

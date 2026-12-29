@@ -46,6 +46,8 @@ export default async function TodayPage() {
         {cards.length > 0 && finished < cards.length && <RegenerateButton finished={finished} />}
       </div>
 
+      {streak.lastActive === null && cards.length > 0 && <HowItWorks />}
+
       {cards.length === 0 ? (
         <EmptyState
           title="No questions for today"
@@ -56,5 +58,29 @@ export default async function TodayPage() {
         <SessionView tasks={cards} />
       )}
     </div>
+  );
+}
+
+/** One line, shown until the first answer is saved and then never again. */
+function HowItWorks() {
+  const steps = [
+    ["Answer", "in your own words. Rough is fine."],
+    ["Compare", "with the full answer."],
+    ["Say how it went.", "Solved ones never come back."],
+  ];
+  return (
+    <ol
+      aria-label="How it works"
+      className="grid gap-x-6 gap-y-2 rounded-lg border border-primary/25 bg-primary/5 px-4 py-3 text-sm sm:grid-cols-3"
+    >
+      {steps.map(([title, body], i) => (
+        <li key={title} className="flex items-baseline gap-2.5">
+          <span className="font-semibold tabular-nums text-primary">{i + 1}</span>
+          <span className="text-muted-foreground">
+            <span className="font-medium text-foreground">{title}</span> {body}
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }

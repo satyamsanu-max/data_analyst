@@ -4,9 +4,9 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarCheck, ChevronDown } from "lucide-react";
 import { completeOnboardingAction } from "@/app/actions";
-import { CATEGORY_ORDER, TRACKS, TRACK_CATEGORIES, TRACK_BLURB, type Track } from "@/data/types";
+import { CATEGORY_ORDER, TRACK_CATEGORIES, TRACK_BLURB, type Track } from "@/data/types";
 import { TopicPicker, type CategoryCount } from "./topic-picker";
-import { TrackIcon } from "./track-icon";
+import { TrackTiles } from "./track-tiles";
 import { Button } from "./ui";
 import { cn } from "@/lib/utils";
 
@@ -38,30 +38,21 @@ export function OnboardingForm({ counts, chosen }: { counts: CategoryCount[]; ch
     <section className="mx-auto max-w-2xl">
       <h1 className="text-3xl font-semibold tracking-[-.04em]">Set up your daily practice</h1>
       <p className="mt-2 text-[15px] text-muted-foreground">
-        Choose your role and time. You can change both later.
+        Pick a role and the time you have. You can change both later.
       </p>
       <div className="surface mt-7 space-y-7 p-5 sm:p-7">
-        <label className="block">
-          <span className="mb-2 block text-sm font-semibold">Interview track</span>
-          <span className="flex items-center gap-3">
-            <TrackIcon track={track} className="size-11" />
-            <select
-              disabled={pending}
-              className="field h-11 flex-1 text-base font-medium"
-              value={track}
-              onChange={(e) => {
-                const t = e.target.value as Track;
-                select(t);
-                topics(t === "Custom" ? [] : available(t));
-              }}
-            >
-              {TRACKS.map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </select>
-          </span>
-          <span className="mt-2 block text-sm leading-6 text-muted-foreground">{TRACK_BLURB[track]}</span>
-        </label>
+        <div>
+          <h2 className="mb-3 text-sm font-semibold">What are you preparing for?</h2>
+          <TrackTiles
+            value={track}
+            disabled={pending}
+            onChange={(t) => {
+              select(t);
+              topics(t === "Custom" ? [] : available(t));
+            }}
+          />
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">{TRACK_BLURB[track]}</p>
+        </div>
         <fieldset disabled={pending}>
           <legend className="mb-2 text-sm font-semibold">Daily time budget</legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

@@ -11,7 +11,8 @@ import { cn } from "@/lib/utils";
  * raw HTML, there is no injection surface to sanitise.
  *
  * Supported: `## heading`, `**bold**`, `*emphasis*`, `` `code` ``, `- bullet`, `1. numbered`,
- * GitHub-style pipe tables, `> quotes`, and blank-line-separated paragraphs.
+ * GitHub-style pipe tables, `> quotes`, ``` fenced code, and blank-line-separated
+ * paragraphs.
  */
 
 type Props = { children?: string | null; className?: string };
@@ -36,6 +37,23 @@ function renderBlocks(src: string): React.ReactNode[] {
 
     if (!line.trim()) {
       i++;
+      continue;
+    }
+
+    // Fenced code: a worked calculation, whose line breaks are the point.
+    if (/^\s*```/.test(line)) {
+      const code: string[] = [];
+      i++;
+      while (i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i++]);
+      i++;
+      out.push(
+        <pre
+          key={key++}
+          className="overflow-x-auto rounded-md border border-border bg-background p-3 font-mono text-[13px] leading-relaxed text-foreground"
+        >
+          {code.join("\n")}
+        </pre>,
+      );
       continue;
     }
 
@@ -166,6 +184,7 @@ function renderBlocks(src: string): React.ReactNode[] {
       !/^\s*\d+\.\s+/.test(lines[i]) &&
       !/^#{2,4}\s/.test(lines[i]) &&
       !/^\s*>/.test(lines[i]) &&
+      !/^\s*```/.test(lines[i]) &&
       !lines[i].trim().startsWith("|")
     ) {
       para.push(lines[i]);

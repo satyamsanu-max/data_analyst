@@ -10,8 +10,8 @@ import {
   CircleCheck,
   CircleDashed,
   Clock3,
+  Code2,
   Database,
-  Flame,
   Layers,
   Play,
   Search,
@@ -23,6 +23,9 @@ import { SiAirbnb, SiNetflix, SiSpotify } from "react-icons/si";
 import { FaAmazon } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
 import { cn } from "@/lib/utils";
+import { StreakChip } from "../code/streak";
+import { Level } from "../level";
+import { WarmupTabs } from "../warmup-tabs";
 import { plans, problems, levels, byId } from "./problems";
 const WarmupEditor = React.lazy(() => import("./workspace").then((m) => ({ default: m.WarmupEditor })));
 
@@ -50,32 +53,6 @@ export function Company({ name }: { name: string }) {
   return (
     <span className="company" title={"Practice scenario inspired by " + name}>
       {icons[name]}
-      {name}
-    </span>
-  );
-}
-export function Level({ name }: { name: string }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-2 text-[13px] font-medium",
-        name === "Easy" ? "text-easy" : name === "Medium" ? "text-medium" : "text-hard",
-      )}
-    >
-      <svg width="14" height="13" viewBox="0 0 14 13" aria-hidden>
-        {[4, 8, 12].map((h, i) => (
-          <rect
-            key={i}
-            x={5 * i}
-            y={13 - h}
-            height={h}
-            width="3.2"
-            rx=".8"
-            fill="currentColor"
-            opacity={levels.indexOf(name) >= i ? 1 : 0.25}
-          />
-        ))}
-      </svg>
       {name}
     </span>
   );
@@ -150,21 +127,12 @@ function Challenge({ problem, done, started }: { problem: Problem; done: boolean
 function Progress({ profile, today }: { profile: Profile; today: number }) {
   const n = profile.solved.length,
     total = problems.length;
-  let streak = 0;
-  let d = profile.days.includes(today) ? today : today - 1;
-  while (profile.days.includes(d--)) streak++;
   const start = today - ((new Date(today * 86400000).getUTCDay() + 6) % 7);
   return (
     <div className="surface px-5 pb-5 pt-[18px]">
       <div className="flex items-center justify-between">
         <h2 className="font-semibold tracking-tight">Your progress</h2>
-        <span
-          className="flex items-center gap-1 text-[13px] text-muted-foreground"
-          title="Consecutive days solved"
-        >
-          <Flame size={16} className="fill-primary text-primary" />
-          {streak} {streak === 1 ? "day" : "days"}
-        </span>
+        <StreakChip className="text-[13px]" />
       </div>
       <div className="my-5 flex items-center gap-6">
         <div className="relative grid size-[104px] shrink-0 place-items-center">
@@ -252,13 +220,17 @@ function Progress({ profile, today }: { profile: Profile; today: number }) {
   );
 }
 export function Warmup({
-  tracks,
-  count = 0,
+  intro,
+  outro,
+  questions = "",
   signedIn = false,
   demo = false,
 }: {
-  tracks?: React.ReactNode;
-  count?: number;
+  /** Shown around a short list on the front page, and only there. */
+  intro?: React.ReactNode;
+  outro?: React.ReactNode;
+  /** How many questions an account opens up, already rounded: "1,200+". */
+  questions?: string;
   signedIn?: boolean;
   demo?: boolean;
 }) {
@@ -434,22 +406,89 @@ export function Warmup({
     <div className="mt-6 border-t pt-5">
       <h3 className="font-semibold">Preparing for interviews?</h3>
       <p className="my-2 text-sm leading-6 text-muted-foreground">
-        Get a personalized daily plan with {count.toLocaleString("en-US")} questions across SQL, Python,
-        statistics and more.
+        Get a daily plan for your role, from {questions || "hundreds of"} questions across SQL, Python, statistics,
+        product and more.
       </p>
       <a className="mt-2 inline-block text-sm font-medium text-primary hover:underline" href="/signup">
         Create a free account
       </a>
     </div>
   );
-  if (hash === "#tracks" && tracks)
+  const row = (p: Problem) => {
+    const label = stateOf(profile, p.id);
+    const Icon = label === "Solved" ? CircleCheck : label === "In progress" ? CircleDashed : Circle;
     return (
-      <section className="mx-auto max-w-5xl">
-        <a className="text-sm text-muted-foreground hover:text-primary" href="#practice">
-          All problems
+      <div className="problem-grid problem-item" key={p.id}>
+        <span
+          title={label}
+          className={cn(
+            "justify-self-center",
+            label === "Solved"
+              ? "text-easy"
+              : label === "In progress"
+                ? "text-medium"
+                : "text-muted-foreground/45",
+          )}
+        >
+          <Icon size={16} />
+          <span className="sr-only">{label}</span>
+        </span>
+        <a className="problem-link" href={"#sql-" + p.id}>
+          {p.title}
         </a>
-        {tracks}
-      </section>
+        <span className="hide-small flex">
+          <Company name={p.company} />
+        </span>
+        <Level name={p.level} />
+        {bookmark(p)}
+      </div>
+    );
+  };
+  if (intro && !study && !saved && !plan && hash !== "#practice")
+    return (
+      <>
+        {alert}
+        {intro}
+        <section className="pt-14 sm:pt-20">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-[28px] font-semibold tracking-[-.035em]">Warm up without an account</h2>
+              <p className="mt-1 text-muted-foreground">
+                {problems.length} SQL problems that run and get checked in your browser.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <a className="cta" href={"#sql-" + daily.id}>
+                <Play size={14} fill="currentColor" />
+                Today&rsquo;s challenge
+              </a>
+              <a className="cta subtle" href="#practice">
+                See all {problems.length}
+              </a>
+            </div>
+          </div>
+          <a
+            href="/dsa"
+            className="surface group mb-6 flex flex-wrap items-center gap-4 p-5 transition-colors hover:border-primary/50"
+          >
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+              <Code2 size={22} />
+            </span>
+            <span className="min-w-0 flex-1 basis-60">
+              <span className="block font-semibold group-hover:text-primary">Three DSA questions a day</span>
+              <span className="mt-0.5 block text-sm text-muted-foreground">
+                Write C++, Python or Java right here. It runs, gets checked, and builds your streak.
+              </span>
+            </span>
+            <span className="cta subtle">Try today&rsquo;s set</span>
+          </a>
+          <div className="border-t">{problems.slice(0, 5).map(row)}</div>
+          <p className="mt-4 text-[13px] text-muted-foreground">
+            Original practice problems inspired by these companies.
+          </p>
+        </section>
+        {outro}
+      </>
     );
   if (study)
     return (
@@ -459,13 +498,13 @@ export function Warmup({
         </a>
         <h1 className="mb-6 mt-2 text-3xl font-semibold">Choose a study plan</h1>
         {studyPlans}
-        {tracks}
         {prompt}
       </div>
     );
   return (
     <>
       {alert}
+      {!plan && !saved && !demo && <WarmupTabs active="sql" signedIn={signedIn} />}
       {!plan && !saved && (
         <Challenge
           problem={daily}
@@ -575,36 +614,7 @@ export function Warmup({
               <span>Difficulty</span>
               <span className="sr-only">Bookmark</span>
             </div>
-            {list.map((p) => {
-              const label = stateOf(profile, p.id);
-              const Icon = label === "Solved" ? CircleCheck : label === "In progress" ? CircleDashed : Circle;
-              return (
-                <div className="problem-grid problem-item" key={p.id}>
-                  <span
-                    title={label}
-                    className={cn(
-                      "justify-self-center",
-                      label === "Solved"
-                        ? "text-easy"
-                        : label === "In progress"
-                          ? "text-medium"
-                          : "text-muted-foreground/45",
-                    )}
-                  >
-                    <Icon size={16} />
-                    <span className="sr-only">{label}</span>
-                  </span>
-                  <a className="problem-link" href={"#sql-" + p.id}>
-                    {p.title}
-                  </a>
-                  <span className="hide-small flex">
-                    <Company name={p.company} />
-                  </span>
-                  <Level name={p.level} />
-                  {bookmark(p)}
-                </div>
-              );
-            })}
+            {list.map(row)}
             {!list.length && (
               <div className="rounded-b-lg border-x border-b px-4 py-16 text-center text-sm text-muted-foreground">
                 {saved && !pool.length
@@ -631,7 +641,6 @@ export function Warmup({
           {contextNote}
         </aside>
       </div>
-      {tracks}
     </>
   );
 }

@@ -34,7 +34,7 @@ export function AuthForm({
         ) : track ? (
           <>
             Starting <span className="font-medium text-foreground">{track}</span>.{" "}
-            <Link href="/#tracks" className={link}>
+            <Link href="/" className={link}>
               Change
             </Link>
           </>

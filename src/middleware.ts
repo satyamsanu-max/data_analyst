@@ -9,7 +9,7 @@ import { SESSION_COOKIE } from "@/lib/auth-shared";
  * page and server action; this just avoids rendering an app shell for someone
  * who is plainly signed out.
  */
-const PUBLIC_PATHS = ["/signin", "/signup", "/forgot", "/reset", "/support"];
+const PUBLIC_PATHS = ["/signin", "/signup", "/forgot", "/reset", "/support", "/dsa"];
 
 /**
  * The landing page. `/` serves two things depending on the session — the

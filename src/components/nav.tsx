@@ -14,6 +14,7 @@ import {
   Settings,
   ChevronDown,
   TerminalSquare,
+  Binary,
   Layers,
 } from "lucide-react";
 import { signOutAction } from "@/app/auth-actions";
@@ -28,7 +29,7 @@ const destinations = [
     href: "/practice",
     label: "Practice",
     icon: ListChecks,
-    owns: ["/practice", "/bank", "/question", "/companies", "/warmup"],
+    owns: ["/practice", "/bank", "/question", "/companies", "/warmup", "/dsa"],
   },
   { href: "/library", label: "Library", icon: BookOpen, owns: ["/library"] },
   { href: "/progress", label: "Progress", icon: BarChart3, owns: ["/progress", "/patterns", "/review"] },
@@ -124,6 +125,10 @@ export function Navigation({
                   <Link href="/warmup">
                     <TerminalSquare />
                     SQL warm-ups
+                  </Link>
+                  <Link href="/dsa">
+                    <Binary />
+                    DSA warm-ups
                   </Link>
                   <Link href="/settings">
                     <Settings />

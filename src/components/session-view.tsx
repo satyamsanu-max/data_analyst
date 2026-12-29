@@ -77,7 +77,7 @@ export function SessionView({ tasks }: { tasks: TaskCardData[] }) {
   return (
     <div ref={top} className="scroll-mt-20 space-y-5">
       <div>
-        <div className="mb-1 flex items-baseline justify-between text-sm">
+        <div className="flex items-baseline justify-between text-sm">
           <span className="font-medium">
             {done} of {tasks.length} done
           </span>
@@ -95,7 +95,7 @@ export function SessionView({ tasks }: { tasks: TaskCardData[] }) {
               aria-current={t.id === current?.id ? "step" : undefined}
               title={t.question.title}
               style={{ flexGrow: t.plannedMinutes }}
-              className="group h-4 basis-0 py-1"
+              className="group h-7 basis-0 py-2.5"
             >
               <span
                 className={cn(
@@ -134,7 +134,7 @@ export function SessionView({ tasks }: { tasks: TaskCardData[] }) {
           task={current}
           number={tasks.findIndex((t) => t.id === current.id) + 1}
           total={tasks.length}
-          last={!nextOpenId(tasks,current.id)}
+          last={!nextOpenId(tasks, current.id)}
           onNext={() => goTo(nextOpenId(tasks, current.id))}
         />
       )}
@@ -170,7 +170,7 @@ export function SessionView({ tasks }: { tasks: TaskCardData[] }) {
                 <span className="min-w-0 flex-1">
                   <span
                     className={cn(
-                      "block truncate text-sm font-medium",
+                      "line-clamp-2 text-sm font-medium sm:line-clamp-1",
                       !isOpenTask(t) && "text-muted-foreground",
                     )}
                   >
@@ -263,7 +263,7 @@ function Focus({
   const over = elapsed > q.estimatedMinutes * 60;
 
   return (
-    <article className="surface animate-fade-in overflow-hidden">
+    <article className="surface animate-fade-in overflow-clip">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b bg-secondary/20 px-5 py-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -311,7 +311,7 @@ function Focus({
           }}
           after={
             <Button onClick={onNext}>
-              {last?"Finish session":"Next question"}
+              {last ? "Finish session" : "Next question"}
             </Button>
           }
         />
